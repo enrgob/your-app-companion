@@ -1,14 +1,90 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Activity, Utensils, TrendingUp, Brain } from "lucide-react";
 
-const Index = () => {
+const features = [
+  {
+    icon: Brain,
+    title: "AI-Powered Analysis",
+    description: "Get personalized diet and workout recommendations",
+  },
+  {
+    icon: Utensils,
+    title: "Smart Meal Planning",
+    description: "Budget-conscious nutrition plans tailored to you",
+  },
+  {
+    icon: Activity,
+    title: "Progress Tracking",
+    description: "Visualize your health journey with detailed analytics",
+  },
+  {
+    icon: TrendingUp,
+    title: "Goal Achievement",
+    description: "Stay motivated with milestone tracking",
+  },
+];
+
+export default function Index() {
+  const navigate = useNavigate();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Hero Section */}
+      <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
+        {/* Logo */}
+        <div className="w-20 h-20 rounded-2xl bg-primary flex items-center justify-center mb-6 shadow-lg animate-scale-in">
+          <span className="text-primary-foreground font-bold text-3xl">H</span>
+        </div>
+
+        <h1 className="text-3xl font-bold text-foreground mb-2 animate-slide-up">
+          HealthMate AI
+        </h1>
+        <p className="text-muted-foreground text-lg mb-8 animate-slide-up">
+          Your Personal Health Assistant
+        </p>
+
+        {/* Features Grid */}
+        <div className="grid grid-cols-2 gap-4 w-full max-w-sm mb-8">
+          {features.map((feature, index) => (
+            <div
+              key={feature.title}
+              className="card-elevated text-left animate-slide-up"
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              <feature.icon className="h-6 w-6 text-primary mb-2" />
+              <h3 className="font-medium text-sm text-foreground mb-1">
+                {feature.title}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {feature.description}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* CTA Buttons */}
+        <div className="w-full max-w-sm space-y-3">
+          <Button
+            className="w-full btn-gradient h-12 text-base"
+            onClick={() => navigate("/signup")}
+          >
+            Get Started
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full h-12 text-base"
+            onClick={() => navigate("/login")}
+          >
+            I already have an account
+          </Button>
+        </div>
       </div>
+
+      {/* Footer */}
+      <footer className="py-4 text-center text-sm text-muted-foreground">
+        <p>By continuing, you agree to our Terms & Privacy Policy</p>
+      </footer>
     </div>
   );
-};
-
-export default Index;
+}
