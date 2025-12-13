@@ -67,14 +67,14 @@ export default function Index() {
         <div className="w-full max-w-sm space-y-3">
           <Button
             className="w-full btn-gradient h-12 text-base"
-            onClick={() => navigate("/signup")}
+            onClick={() => navigate("/auth?mode=signup")}
           >
             Get Started
           </Button>
           <Button
             variant="outline"
             className="w-full h-12 text-base"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate("/auth?mode=login")}
           >
             I already have an account
           </Button>

@@ -14,7 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          activity_level: string | null
+          created_at: string
+          currency: string | null
+          current_weight_kg: number | null
+          date_of_birth: string | null
+          diet_preferences: string[] | null
+          full_name: string | null
+          gender: string | null
+          height_cm: number | null
+          id: string
+          monthly_food_budget: number | null
+          onboarding_completed: boolean | null
+          profession: string | null
+          target_weight_kg: number | null
+          updated_at: string
+          user_id: string
+          working_hours_per_day: number | null
+        }
+        Insert: {
+          activity_level?: string | null
+          created_at?: string
+          currency?: string | null
+          current_weight_kg?: number | null
+          date_of_birth?: string | null
+          diet_preferences?: string[] | null
+          full_name?: string | null
+          gender?: string | null
+          height_cm?: number | null
+          id?: string
+          monthly_food_budget?: number | null
+          onboarding_completed?: boolean | null
+          profession?: string | null
+          target_weight_kg?: number | null
+          updated_at?: string
+          user_id: string
+          working_hours_per_day?: number | null
+        }
+        Update: {
+          activity_level?: string | null
+          created_at?: string
+          currency?: string | null
+          current_weight_kg?: number | null
+          date_of_birth?: string | null
+          diet_preferences?: string[] | null
+          full_name?: string | null
+          gender?: string | null
+          height_cm?: number | null
+          id?: string
+          monthly_food_budget?: number | null
+          onboarding_completed?: boolean | null
+          profession?: string | null
+          target_weight_kg?: number | null
+          updated_at?: string
+          user_id?: string
+          working_hours_per_day?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
