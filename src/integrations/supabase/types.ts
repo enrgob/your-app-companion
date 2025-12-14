@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      meal_logs: {
+        Row: {
+          calories: number
+          carbs_g: number | null
+          created_at: string
+          fat_g: number | null
+          food_name: string
+          id: string
+          logged_at: string
+          meal_type: string | null
+          protein_g: number | null
+          serving_size: string | null
+          user_id: string
+        }
+        Insert: {
+          calories?: number
+          carbs_g?: number | null
+          created_at?: string
+          fat_g?: number | null
+          food_name: string
+          id?: string
+          logged_at?: string
+          meal_type?: string | null
+          protein_g?: number | null
+          serving_size?: string | null
+          user_id: string
+        }
+        Update: {
+          calories?: number
+          carbs_g?: number | null
+          created_at?: string
+          fat_g?: number | null
+          food_name?: string
+          id?: string
+          logged_at?: string
+          meal_type?: string | null
+          protein_g?: number | null
+          serving_size?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           activity_level: string | null
@@ -71,6 +113,66 @@ export type Database = {
           updated_at?: string
           user_id?: string
           working_hours_per_day?: number | null
+        }
+        Relationships: []
+      }
+      weight_logs: {
+        Row: {
+          created_at: string
+          id: string
+          logged_at: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          logged_at?: string
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          logged_at?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
+      workout_logs: {
+        Row: {
+          calories_burned: number | null
+          completed_at: string
+          created_at: string
+          duration_minutes: number | null
+          exercises_completed: number | null
+          id: string
+          user_id: string
+          workout_name: string
+          workout_type: string | null
+        }
+        Insert: {
+          calories_burned?: number | null
+          completed_at?: string
+          created_at?: string
+          duration_minutes?: number | null
+          exercises_completed?: number | null
+          id?: string
+          user_id: string
+          workout_name: string
+          workout_type?: string | null
+        }
+        Update: {
+          calories_burned?: number | null
+          completed_at?: string
+          created_at?: string
+          duration_minutes?: number | null
+          exercises_completed?: number | null
+          id?: string
+          user_id?: string
+          workout_name?: string
+          workout_type?: string | null
         }
         Relationships: []
       }
