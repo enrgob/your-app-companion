@@ -5,13 +5,37 @@ import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TrendingUp, TrendingDown, Scale, Flame, Dumbbell, Award, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { TrendingUp, TrendingDown, Scale, Flame, Dumbbell, Award, Loader2, Calendar } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, AreaChart, Area } from "recharts";
 
 export default function Progress() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [period, setPeriod] = useState("weekly");
+  const [stats, setStats] = useState({ workouts: 0, streak: 0, totalCalories: 0 });
+
+  useEffect(() => {
+    async function fetchStats() {
+      if (!user) return;
+      
+      // Fetch workout count this week
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      
+      const { count: workoutCount } = await supabase
+        .from("workout_logs")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("completed_at", weekAgo.toISOString());
+      
+      setStats(prev => ({ ...prev, workouts: workoutCount || 0 }));
+    }
+    
+    if (user) {
+      fetchStats();
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!loading && !user) {
