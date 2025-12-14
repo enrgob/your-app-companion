@@ -1,14 +1,24 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageLayout } from "@/components/layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
-import { Loader2, Target, Scale, Calendar, Brain, Utensils, Dumbbell, Moon } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2, Target, Scale, Calendar, Brain, Utensils, Dumbbell, Moon, Camera } from "lucide-react";
+
+interface ProfileData {
+  full_name: string | null;
+  current_weight_kg: number | null;
+  target_weight_kg: number | null;
+  onboarding_completed: boolean | null;
+}
 
 export default function Dashboard() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -16,7 +26,31 @@ export default function Dashboard() {
     }
   }, [user, loading, navigate]);
 
-  if (loading) {
+  useEffect(() => {
+    async function fetchProfile() {
+      if (!user) return;
+      
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("full_name, current_weight_kg, target_weight_kg, onboarding_completed")
+        .eq("user_id", user.id)
+        .single();
+
+      if (data && !error) {
+        setProfile(data);
+        if (!data.onboarding_completed) {
+          navigate("/onboarding");
+        }
+      }
+      setLoadingProfile(false);
+    }
+
+    if (user) {
+      fetchProfile();
+    }
+  }, [user, navigate]);
+
+  if (loading || loadingProfile) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -24,10 +58,7 @@ export default function Dashboard() {
     );
   }
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
+  const firstName = profile?.full_name?.split(" ")[0] || "there";
 
   return (
     <PageLayout title="Dashboard">
@@ -35,7 +66,7 @@ export default function Dashboard() {
         {/* Welcome Section */}
         <div className="card-elevated">
           <h2 className="text-lg font-semibold text-foreground mb-1">
-            Welcome back! 👋
+            Welcome back, {firstName}! 👋
           </h2>
           <p className="text-sm text-muted-foreground">
             Here's your health overview for today
@@ -46,13 +77,13 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-3">
           <StatCard
             label="Current Weight"
-            value="--"
+            value={profile?.current_weight_kg?.toString() || "--"}
             unit="kg"
             icon={<Scale className="h-5 w-5" />}
           />
           <StatCard
             label="Target Weight"
-            value="--"
+            value={profile?.target_weight_kg?.toString() || "--"}
             unit="kg"
             icon={<Target className="h-5 w-5" />}
           />
@@ -79,8 +110,28 @@ export default function Dashboard() {
             <h3 className="font-semibold">AI Recommendations</h3>
           </div>
           <p className="text-sm text-muted-foreground">
-            Complete your profile to get personalized recommendations from our AI.
+            Based on your profile, we recommend focusing on a balanced diet with moderate exercise. Check your meal plan for personalized suggestions.
           </p>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-2 gap-3">
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex flex-col items-center gap-2"
+            onClick={() => navigate("/food-scanner")}
+          >
+            <Camera className="h-6 w-6 text-primary" />
+            <span>Scan Food</span>
+          </Button>
+          <Button 
+            variant="outline" 
+            className="h-auto py-4 flex flex-col items-center gap-2"
+            onClick={() => navigate("/workouts")}
+          >
+            <Dumbbell className="h-6 w-6 text-accent" />
+            <span>Start Workout</span>
+          </Button>
         </div>
 
         {/* Today's Plan Preview */}
@@ -95,7 +146,7 @@ export default function Dashboard() {
               <p className="font-medium text-sm">Meal Plan</p>
               <p className="text-xs text-muted-foreground">View your personalized meals</p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/meals")}>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/meal-planning")}>
               View
             </Button>
           </div>
@@ -123,11 +174,6 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-
-        {/* Sign Out (temporary for testing) */}
-        <Button variant="outline" className="w-full" onClick={handleSignOut}>
-          Sign Out
-        </Button>
       </div>
     </PageLayout>
   );

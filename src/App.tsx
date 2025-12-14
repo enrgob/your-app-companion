@@ -8,8 +8,12 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
 import Dashboard from "./pages/Dashboard";
+import MealPlanning from "./pages/MealPlanning";
+import FoodScanner from "./pages/FoodScanner";
+import Progress from "./pages/Progress";
+import Workouts from "./pages/Workouts";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
-
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -26,6 +30,12 @@ const App = () => (
             <Route path="/signup" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/meal-planning" element={<MealPlanning />} />
+            <Route path="/meals" element={<MealPlanning />} />
+            <Route path="/food-scanner" element={<FoodScanner />} />
+            <Route path="/progress" element={<Progress />} />
+            <Route path="/workouts" element={<Workouts />} />
+            <Route path="/profile" element={<Profile />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
