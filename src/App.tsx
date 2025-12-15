@@ -17,6 +17,9 @@ import ProfileEdit from "./pages/ProfileEdit";
 import Settings from "./pages/Settings";
 import History from "./pages/History";
 import NotFound from "./pages/NotFound";
+import ForgotPassword from "./pages/ForgotPassword";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -31,21 +34,22 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/login" element={<Auth />} />
             <Route path="/signup" element={<Auth />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/meal-planning" element={<MealPlanning />} />
-            <Route path="/meals" element={<MealPlanning />} />
-            <Route path="/food-scanner" element={<FoodScanner />} />
-            <Route path="/progress" element={<Progress />} />
-            <Route path="/workouts" element={<Workouts />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/profile/edit" element={<ProfileEdit />} />
-            <Route path="/profile/goals" element={<ProfileEdit />} />
-            <Route path="/profile/health" element={<ProfileEdit />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/settings/notifications" element={<Settings />} />
-            <Route path="/settings/privacy" element={<Settings />} />
-            <Route path="/history" element={<History />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/onboarding" element={<ProtectedRoute requireOnboarding={false}><Onboarding /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/meal-planning" element={<ProtectedRoute><MealPlanning /></ProtectedRoute>} />
+            <Route path="/meals" element={<ProtectedRoute><MealPlanning /></ProtectedRoute>} />
+            <Route path="/food-scanner" element={<ProtectedRoute><FoodScanner /></ProtectedRoute>} />
+            <Route path="/progress" element={<ProtectedRoute><Progress /></ProtectedRoute>} />
+            <Route path="/workouts" element={<ProtectedRoute><Workouts /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/profile/edit" element={<ProtectedRoute><ProfileEdit /></ProtectedRoute>} />
+            <Route path="/profile/goals" element={<ProtectedRoute><ProfileEdit /></ProtectedRoute>} />
+            <Route path="/profile/health" element={<ProtectedRoute><ProfileEdit /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/settings/notifications" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/settings/privacy" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, ArrowLeft, Loader2 } from "lucide-react";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 
 const emailSchema = z.string().email("Please enter a valid email address");
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
@@ -27,9 +28,24 @@ export default function Auth() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (user) {
-      navigate("/onboarding");
+    async function checkUserStatus() {
+      if (!user) return;
+      
+      // Check if user has completed onboarding
+      const { data } = await supabase
+        .from("profiles")
+        .select("onboarding_completed")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      
+      if (data?.onboarding_completed) {
+        navigate("/dashboard");
+      } else {
+        navigate("/onboarding");
+      }
     }
+    
+    checkUserStatus();
   }, [user, navigate]);
 
   const validateForm = () => {
@@ -234,7 +250,10 @@ export default function Auth() {
         </p>
 
         {!isSignUp && (
-          <button className="mt-4 text-sm text-muted-foreground hover:text-foreground">
+          <button 
+            onClick={() => navigate("/forgot-password")}
+            className="mt-4 text-sm text-muted-foreground hover:text-foreground"
+          >
             Forgot your password?
           </button>
         )}

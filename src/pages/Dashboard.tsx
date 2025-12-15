@@ -1,30 +1,23 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageLayout } from "@/components/layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Target, Scale, Calendar, Brain, Utensils, Dumbbell, Moon, Camera } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface ProfileData {
   full_name: string | null;
   current_weight_kg: number | null;
   target_weight_kg: number | null;
-  onboarding_completed: boolean | null;
 }
 
 export default function Dashboard() {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
-
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth?mode=login");
-    }
-  }, [user, loading, navigate]);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -32,25 +25,20 @@ export default function Dashboard() {
       
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, current_weight_kg, target_weight_kg, onboarding_completed")
+        .select("full_name, current_weight_kg, target_weight_kg")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
 
       if (data && !error) {
         setProfile(data);
-        if (!data.onboarding_completed) {
-          navigate("/onboarding");
-        }
       }
       setLoadingProfile(false);
     }
 
-    if (user) {
-      fetchProfile();
-    }
-  }, [user, navigate]);
+    fetchProfile();
+  }, [user]);
 
-  if (loading || loadingProfile) {
+  if (loadingProfile) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

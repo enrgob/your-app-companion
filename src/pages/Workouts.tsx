@@ -1,12 +1,10 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dumbbell, Timer, Flame, Play, RotateCcw, Loader2 } from "lucide-react";
+import { Dumbbell, Timer, Flame, Play, RotateCcw } from "lucide-react";
 
 interface Exercise {
   id: string;
@@ -18,8 +16,6 @@ interface Exercise {
 }
 
 export default function Workouts() {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
   const [workoutType, setWorkoutType] = useState("strength");
   const [exercises, setExercises] = useState<Exercise[]>([
     { id: "1", name: "Push-ups", sets: 3, reps: "12-15", rest: "60s", completed: false },
@@ -28,20 +24,6 @@ export default function Workouts() {
     { id: "4", name: "Lunges", sets: 3, reps: "10 each leg", rest: "60s", completed: false },
     { id: "5", name: "Dumbbell Rows", sets: 3, reps: "12", rest: "60s", completed: false },
   ]);
-
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth?mode=login");
-    }
-  }, [user, loading, navigate]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   const toggleExercise = (id: string) => {
     setExercises((prev) =>

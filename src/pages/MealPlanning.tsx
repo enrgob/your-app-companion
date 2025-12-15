@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
 import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, RefreshCw, ShoppingCart, Coffee, UtensilsCrossed, Moon, Apple } from "lucide-react";
-import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
 
 interface MealCardProps {
   title: string;
@@ -36,23 +33,8 @@ function MealCard({ title, description, calories, protein, carbs, fat }: MealCar
 }
 
 export default function MealPlanning() {
-  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("breakfast");
-
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth?mode=login");
-    }
-  }, [user, loading, navigate]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   // Placeholder meal data
   const meals = {
