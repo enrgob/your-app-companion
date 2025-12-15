@@ -1,0 +1,265 @@
+import { supabase } from "@/integrations/supabase/client";
+
+// Types for API responses
+export interface MealLogInput {
+  food_name: string;
+  calories: number;
+  protein_g?: number;
+  carbs_g?: number;
+  fat_g?: number;
+  serving_size?: string;
+  meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
+  logged_at?: string;
+}
+
+export interface WorkoutLogInput {
+  workout_name: string;
+  workout_type?: string;
+  duration_minutes?: number;
+  calories_burned?: number;
+  exercises_completed?: number;
+}
+
+export interface WeightLogInput {
+  weight_kg: number;
+  logged_at?: string;
+}
+
+// ============ Meal Logs API ============
+
+export async function logMeal(meal: MealLogInput) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("meal_logs")
+    .insert({
+      user_id: user.id,
+      food_name: meal.food_name,
+      calories: meal.calories,
+      protein_g: meal.protein_g || 0,
+      carbs_g: meal.carbs_g || 0,
+      fat_g: meal.fat_g || 0,
+      serving_size: meal.serving_size,
+      meal_type: meal.meal_type,
+      logged_at: meal.logged_at || new Date().toISOString(),
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getMealLogs(date?: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  let query = supabase
+    .from("meal_logs")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("logged_at", { ascending: false });
+
+  if (date) {
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+    
+    query = query
+      .gte("logged_at", startOfDay.toISOString())
+      .lte("logged_at", endOfDay.toISOString());
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteMealLog(id: string) {
+  const { error } = await supabase
+    .from("meal_logs")
+    .delete()
+    .eq("id", id);
+
+  if (error) throw error;
+}
+
+// ============ Workout Logs API ============
+
+export async function logWorkout(workout: WorkoutLogInput) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("workout_logs")
+    .insert({
+      user_id: user.id,
+      workout_name: workout.workout_name,
+      workout_type: workout.workout_type,
+      duration_minutes: workout.duration_minutes,
+      calories_burned: workout.calories_burned,
+      exercises_completed: workout.exercises_completed,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getWorkoutLogs(limit = 10) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("workout_logs")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("completed_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return data;
+}
+
+// ============ Weight Logs API ============
+
+export async function logWeight(weight: WeightLogInput) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("weight_logs")
+    .insert({
+      user_id: user.id,
+      weight_kg: weight.weight_kg,
+      logged_at: weight.logged_at || new Date().toISOString(),
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  
+  // Also update profile's current weight
+  await supabase
+    .from("profiles")
+    .update({ current_weight_kg: weight.weight_kg })
+    .eq("user_id", user.id);
+
+  return data;
+}
+
+export async function getWeightLogs(limit = 30) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("weight_logs")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("logged_at", { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return data;
+}
+
+// ============ Profile API ============
+
+export async function getProfile() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function updateProfile(updates: Record<string, unknown>) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(updates)
+    .eq("user_id", user.id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+// ============ Avatar Upload ============
+
+export async function uploadAvatar(file: File) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const fileExt = file.name.split(".").pop();
+  const fileName = `${user.id}/avatar.${fileExt}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(fileName, file, { upsert: true });
+
+  if (uploadError) throw uploadError;
+
+  const { data: { publicUrl } } = supabase.storage
+    .from("avatars")
+    .getPublicUrl(fileName);
+
+  // Update profile with avatar URL
+  await updateProfile({ avatar_url: publicUrl });
+
+  return publicUrl;
+}
+
+// ============ User Stats (Edge Function) ============
+
+export async function getUserStats() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase.functions.invoke("user-stats", {
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
+  });
+
+  if (error) throw error;
+  return data;
+}
+
+// ============ Daily Nutrition Stats ============
+
+export async function getDailyNutritionStats(date: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .rpc("get_daily_nutrition_stats", { p_user_id: user.id, p_date: date });
+
+  if (error) throw error;
+  return data?.[0] || { total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, meal_count: 0 };
+}
+
+// ============ Weekly Progress ============
+
+export async function getWeeklyProgress() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .rpc("get_weekly_progress", { p_user_id: user.id });
+
+  if (error) throw error;
+  return data || [];
+}

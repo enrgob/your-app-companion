@@ -59,6 +59,7 @@ export type Database = {
       profiles: {
         Row: {
           activity_level: string | null
+          avatar_url: string | null
           created_at: string
           currency: string | null
           current_weight_kg: number | null
@@ -78,6 +79,7 @@ export type Database = {
         }
         Insert: {
           activity_level?: string | null
+          avatar_url?: string | null
           created_at?: string
           currency?: string | null
           current_weight_kg?: number | null
@@ -97,6 +99,7 @@ export type Database = {
         }
         Update: {
           activity_level?: string | null
+          avatar_url?: string | null
           created_at?: string
           currency?: string | null
           current_weight_kg?: number | null
@@ -181,7 +184,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_daily_nutrition_stats: {
+        Args: { p_date: string; p_user_id: string }
+        Returns: {
+          meal_count: number
+          total_calories: number
+          total_carbs: number
+          total_fat: number
+          total_protein: number
+        }[]
+      }
+      get_weekly_progress: {
+        Args: { p_user_id: string }
+        Returns: {
+          log_date: string
+          total_calories: number
+          weight_kg: number
+          workout_count: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
