@@ -28,16 +28,10 @@ interface ProfileData {
 }
 
 export default function Profile() {
-  const { user, loading, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
-
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth?mode=login");
-    }
-  }, [user, loading, navigate]);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -47,7 +41,7 @@ export default function Profile() {
         .from("profiles")
         .select("full_name, current_weight_kg, target_weight_kg, height_cm")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
 
       if (data && !error) {
         setProfile(data);
@@ -55,12 +49,10 @@ export default function Profile() {
       setLoadingProfile(false);
     }
 
-    if (user) {
-      fetchProfile();
-    }
+    fetchProfile();
   }, [user]);
 
-  if (loading || loadingProfile) {
+  if (loadingProfile) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
