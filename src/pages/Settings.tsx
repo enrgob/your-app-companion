@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PageLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +16,6 @@ import {
 } from "@/components/ui/select";
 import { 
   Bell, 
-  Moon, 
   Sun, 
   Scale, 
   Globe, 
@@ -25,9 +25,19 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { toast } from "sonner";
+import { Language } from "@/lib/translations";
+
+const languageNames: Record<Language, string> = {
+  en: "English",
+  hi: "हिन्दी",
+  es: "Español",
+  fr: "Français",
+  de: "Deutsch",
+};
 
 export default function Settings() {
   const { user, loading } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
 
   // Settings state
@@ -36,7 +46,6 @@ export default function Settings() {
   const [progressAlerts, setProgressAlerts] = useState(true);
   const [units, setUnits] = useState("metric");
   const [theme, setTheme] = useState("system");
-  const [language, setLanguage] = useState("en");
 
   useEffect(() => {
     if (!loading && !user) {
@@ -53,15 +62,19 @@ export default function Settings() {
   }
 
   const handleExportData = () => {
-    toast.success("Data export started. You'll receive an email when ready.");
+    toast.success(t("exportStarted"));
   };
 
   const handleClearCache = () => {
-    toast.success("Cache cleared successfully");
+    toast.success(t("cacheCleared"));
+  };
+
+  const handleLanguageChange = (value: string) => {
+    setLanguage(value as Language);
   };
 
   return (
-    <PageLayout title="Settings">
+    <PageLayout title={t("settings")}>
       <div className="space-y-4">
         {/* Back button */}
         <Button 
@@ -71,7 +84,7 @@ export default function Settings() {
           className="mb-2"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Profile
+          {t("backToProfile")}
         </Button>
 
         {/* Notifications */}
@@ -79,15 +92,15 @@ export default function Settings() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">Notifications</CardTitle>
+              <CardTitle className="text-base">{t("notifications")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <Label htmlFor="meal-reminders" className="text-sm">
-                Meal Reminders
+                {t("mealReminders")}
                 <p className="text-xs text-muted-foreground font-normal">
-                  Get notified when it's time to eat
+                  {t("mealRemindersDesc")}
                 </p>
               </Label>
               <Switch
@@ -98,9 +111,9 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between">
               <Label htmlFor="workout-reminders" className="text-sm">
-                Workout Reminders
+                {t("workoutReminders")}
                 <p className="text-xs text-muted-foreground font-normal">
-                  Daily exercise notifications
+                  {t("workoutRemindersDesc")}
                 </p>
               </Label>
               <Switch
@@ -111,9 +124,9 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between">
               <Label htmlFor="progress-alerts" className="text-sm">
-                Progress Alerts
+                {t("progressAlerts")}
                 <p className="text-xs text-muted-foreground font-normal">
-                  Updates on your health goals
+                  {t("progressAlertsDesc")}
                 </p>
               </Label>
               <Switch
@@ -130,17 +143,17 @@ export default function Settings() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <Scale className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">Units</CardTitle>
+              <CardTitle className="text-base">{t("units")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <Select value={units} onValueChange={setUnits}>
               <SelectTrigger>
-                <SelectValue placeholder="Select units" />
+                <SelectValue placeholder={t("units")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="metric">Metric (kg, cm)</SelectItem>
-                <SelectItem value="imperial">Imperial (lb, ft)</SelectItem>
+                <SelectItem value="metric">{t("metric")}</SelectItem>
+                <SelectItem value="imperial">{t("imperial")}</SelectItem>
               </SelectContent>
             </Select>
           </CardContent>
@@ -151,18 +164,18 @@ export default function Settings() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <Sun className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">Appearance</CardTitle>
+              <CardTitle className="text-base">{t("appearance")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <Select value={theme} onValueChange={setTheme}>
               <SelectTrigger>
-                <SelectValue placeholder="Select theme" />
+                <SelectValue placeholder={t("appearance")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="light">Light</SelectItem>
-                <SelectItem value="dark">Dark</SelectItem>
-                <SelectItem value="system">System Default</SelectItem>
+                <SelectItem value="light">{t("light")}</SelectItem>
+                <SelectItem value="dark">{t("dark")}</SelectItem>
+                <SelectItem value="system">{t("systemDefault")}</SelectItem>
               </SelectContent>
             </Select>
           </CardContent>
@@ -173,20 +186,20 @@ export default function Settings() {
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
               <Globe className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base">Language</CardTitle>
+              <CardTitle className="text-base">{t("language")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
-            <Select value={language} onValueChange={setLanguage}>
+            <Select value={language} onValueChange={handleLanguageChange}>
               <SelectTrigger>
-                <SelectValue placeholder="Select language" />
+                <SelectValue placeholder={t("language")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="hi">हिन्दी</SelectItem>
-                <SelectItem value="es">Español</SelectItem>
-                <SelectItem value="fr">Français</SelectItem>
-                <SelectItem value="de">Deutsch</SelectItem>
+                {Object.entries(languageNames).map(([code, name]) => (
+                  <SelectItem key={code} value={code}>
+                    {name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </CardContent>
@@ -195,7 +208,7 @@ export default function Settings() {
         {/* Data Management */}
         <Card className="border-border/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Data Management</CardTitle>
+            <CardTitle className="text-base">{t("dataManagement")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Button 
@@ -204,7 +217,7 @@ export default function Settings() {
               onClick={handleExportData}
             >
               <Download className="h-4 w-4 mr-2" />
-              Export My Data
+              {t("exportData")}
             </Button>
             <Button 
               variant="outline" 
@@ -212,7 +225,7 @@ export default function Settings() {
               onClick={handleClearCache}
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Clear Cache
+              {t("clearCache")}
             </Button>
           </CardContent>
         </Card>
@@ -224,8 +237,8 @@ export default function Settings() {
               <strong>HealthMate AI</strong> v1.0.0
             </p>
             <div className="flex gap-4 text-sm">
-              <button className="text-primary hover:underline">Terms of Service</button>
-              <button className="text-primary hover:underline">Privacy Policy</button>
+              <button className="text-primary hover:underline">{t("termsOfService")}</button>
+              <button className="text-primary hover:underline">{t("privacyPolicy")}</button>
             </div>
           </CardContent>
         </Card>

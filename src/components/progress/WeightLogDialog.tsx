@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
@@ -24,6 +25,7 @@ const weightSchema = z.object({
 
 export function WeightLogDialog() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState("");
   const [isLogging, setIsLogging] = useState(false);
@@ -78,19 +80,19 @@ export function WeightLogDialog() {
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-2">
           <Plus className="h-4 w-4" />
-          Log Weight
+          {t("logWeight")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[340px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Scale className="h-5 w-5 text-primary" />
-            Log Today's Weight
+            {t("todaysWeight")}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-2">
-            <Label htmlFor="weight">Weight (kg)</Label>
+            <Label htmlFor="weight">{t("weightKg")}</Label>
             <Input
               id="weight"
               type="number"
@@ -110,10 +112,10 @@ export function WeightLogDialog() {
             {isLogging ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Logging...
+                {t("loading")}
               </>
             ) : (
-              "Save Weight"
+              t("save")
             )}
           </Button>
         </form>
