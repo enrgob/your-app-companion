@@ -184,25 +184,46 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_daily_nutrition_stats: {
-        Args: { p_date: string; p_user_id: string }
-        Returns: {
-          meal_count: number
-          total_calories: number
-          total_carbs: number
-          total_fat: number
-          total_protein: number
-        }[]
-      }
-      get_weekly_progress: {
-        Args: { p_user_id: string }
-        Returns: {
-          log_date: string
-          total_calories: number
-          weight_kg: number
-          workout_count: number
-        }[]
-      }
+      get_daily_nutrition_stats:
+        | {
+            Args: { p_date: string }
+            Returns: {
+              meal_count: number
+              total_calories: number
+              total_carbs: number
+              total_fat: number
+              total_protein: number
+            }[]
+          }
+        | {
+            Args: { p_date: string; p_user_id: string }
+            Returns: {
+              meal_count: number
+              total_calories: number
+              total_carbs: number
+              total_fat: number
+              total_protein: number
+            }[]
+          }
+      get_weekly_progress:
+        | {
+            Args: never
+            Returns: {
+              log_date: string
+              total_calories: number
+              weight_kg: number
+              workout_count: number
+            }[]
+          }
+        | {
+            Args: { p_user_id: string }
+            Returns: {
+              log_date: string
+              total_calories: number
+              weight_kg: number
+              workout_count: number
+            }[]
+          }
     }
     Enums: {
       [_ in never]: never
