@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Eye, EyeOff, ArrowLeft, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import logo from "@/assets/logo.png";
 
 const emailSchema = z.string().email("Please enter a valid email address");
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
@@ -101,7 +102,7 @@ export default function Auth() {
           }
         } else {
           toast({
-            title: "Welcome to HealthMate AI!",
+            title: "Welcome to EnrFit AI!",
             description: "Let's set up your profile.",
           });
           navigate("/onboarding");
@@ -145,8 +146,8 @@ export default function Auth() {
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 pb-12">
         {/* Logo */}
-        <div className="w-16 h-16 rounded-xl bg-primary flex items-center justify-center mb-6 shadow-lg">
-          <span className="text-primary-foreground font-bold text-2xl">H</span>
+        <div className="w-16 h-16 rounded-xl overflow-hidden mb-6 shadow-lg">
+          <img src={logo} alt="EnrFit AI Logo" className="w-full h-full object-cover" />
         </div>
 
         <h1 className="text-2xl font-bold text-foreground mb-2">

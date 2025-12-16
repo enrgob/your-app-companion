@@ -8,6 +8,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link } from "react-router-dom";
+import logo from "@/assets/logo.png";
 
 interface HeaderProps {
   title?: string;
@@ -23,14 +24,14 @@ const menuItems = [
   { label: "Terms of Service", href: "/terms" },
 ];
 
-export function Header({ title = "HealthMate AI" }: HeaderProps) {
+export function Header({ title = "EnrFit AI" }: HeaderProps) {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border safe-top">
       <div className="flex items-center justify-between h-header px-4 max-w-lg mx-auto">
         {/* Logo & Title */}
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-sm">H</span>
+          <div className="w-8 h-8 rounded-lg overflow-hidden">
+            <img src={logo} alt="EnrFit AI Logo" className="w-full h-full object-cover" />
           </div>
           <span className="font-semibold text-foreground">{title}</span>
         </Link>
