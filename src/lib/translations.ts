@@ -175,7 +175,7 @@ export const translations = {
     currentKg: "Current kg",
     targetKg: "Target kg",
     heightCm: "Height cm",
-    appVersion: "HealthMate AI v1.0.0",
+    appVersion: "EnrFit AI v1.0.0",
     
     // Profile Edit
     basicInformation: "Basic Information",
@@ -420,7 +420,7 @@ export const translations = {
     currentKg: "वर्तमान किग्रा",
     targetKg: "लक्ष्य किग्रा",
     heightCm: "ऊंचाई सेमी",
-    appVersion: "HealthMate AI v1.0.0",
+    appVersion: "EnrFit AI v1.0.0",
     
     // Profile Edit
     basicInformation: "बुनियादी जानकारी",
@@ -664,7 +664,7 @@ export const translations = {
     currentKg: "Actual kg",
     targetKg: "Objetivo kg",
     heightCm: "Altura cm",
-    appVersion: "HealthMate AI v1.0.0",
+    appVersion: "EnrFit AI v1.0.0",
     
     // Profile Edit
     basicInformation: "Información básica",
@@ -909,7 +909,7 @@ export const translations = {
     currentKg: "Actuel kg",
     targetKg: "Cible kg",
     heightCm: "Taille cm",
-    appVersion: "HealthMate AI v1.0.0",
+    appVersion: "EnrFit AI v1.0.0",
     
     // Profile Edit
     basicInformation: "Informations de base",
@@ -1154,7 +1154,7 @@ export const translations = {
     currentKg: "Aktuell kg",
     targetKg: "Ziel kg",
     heightCm: "Größe cm",
-    appVersion: "HealthMate AI v1.0.0",
+    appVersion: "EnrFit AI v1.0.0",
     
     // Profile Edit
     basicInformation: "Grundinformationen",
