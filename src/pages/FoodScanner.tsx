@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { PageLayout } from "@/components/layout";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/select";
 
 export default function FoodScanner() {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [showCamera, setShowCamera] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -37,15 +39,15 @@ export default function FoodScanner() {
     mutationFn: logMeal,
     onSuccess: () => {
       toast({
-        title: "Food logged!",
-        description: `${result?.name} has been added to your meal log.`,
+        title: t("foodLogged"),
+        description: `${result?.name} ${t("hasBeenAdded")}`,
       });
       setResult(null);
       queryClient.invalidateQueries({ queryKey: ["recent-meals"] });
     },
     onError: (error) => {
       toast({
-        title: "Error logging food",
+        title: t("errorLoggingFood"),
         description: error.message,
         variant: "destructive",
       });
@@ -62,8 +64,8 @@ export default function FoodScanner() {
     } catch (error) {
       console.error("Analysis error:", error);
       toast({
-        title: "Analysis failed",
-        description: error instanceof Error ? error.message : "Could not analyze food",
+        title: t("analysisFailed"),
+        description: error instanceof Error ? error.message : t("couldNotAnalyze"),
         variant: "destructive",
       });
     } finally {
@@ -73,11 +75,9 @@ export default function FoodScanner() {
 
   const handleCapture = async () => {
     setShowCamera(false);
-    // For demo, we'll simulate image capture
-    // In production, you'd capture from the video stream
     toast({
-      title: "Camera capture",
-      description: "Please use the Gallery option to upload an image for now.",
+      title: t("cameraCapture"),
+      description: t("useGallery"),
     });
   };
 
@@ -85,7 +85,6 @@ export default function FoodScanner() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Convert file to base64
     const reader = new FileReader();
     reader.onload = async (event) => {
       const base64 = event.target?.result as string;
@@ -116,15 +115,25 @@ export default function FoodScanner() {
 
   const recentScans = recentMeals?.slice(0, 5) || [];
 
+  const getMealTypeLabel = (type: string) => {
+    switch (type) {
+      case "breakfast": return t("breakfast");
+      case "lunch": return t("lunch");
+      case "dinner": return t("dinner");
+      case "snack": return t("snack");
+      default: return type;
+    }
+  };
+
   return (
-    <PageLayout title="Food Scanner">
+    <PageLayout title={t("foodScanner")}>
       <div className="space-y-4">
         {/* Search Bar */}
         <form onSubmit={handleSearch} className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Search for food..."
+            placeholder={t("searchFood")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 pr-4"
@@ -147,11 +156,11 @@ export default function FoodScanner() {
             <CameraViewfinder className="aspect-square rounded-lg overflow-hidden" />
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-4">
               <Button variant="outline" onClick={() => setShowCamera(false)}>
-                Cancel
+                {t("cancel")}
               </Button>
               <Button onClick={handleCapture} className="bg-primary">
                 <Camera className="h-5 w-5 mr-2" />
-                Capture
+                {t("takePhoto")}
               </Button>
             </div>
           </div>
@@ -161,25 +170,25 @@ export default function FoodScanner() {
               {analyzing ? (
                 <>
                   <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                  <p className="text-muted-foreground">Analyzing food with AI...</p>
+                  <p className="text-muted-foreground">{t("analyzingWithAi")}</p>
                 </>
               ) : (
                 <>
                   <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
                     <Camera className="h-8 w-8 text-primary" />
                   </div>
-                  <p className="font-medium text-foreground mb-2">Scan Your Food</p>
+                  <p className="font-medium text-foreground mb-2">{t("scanYourFood")}</p>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Take a photo or search to get instant AI-powered nutritional information
+                    {t("scanDescription")}
                   </p>
                   <div className="flex gap-3">
                     <Button onClick={() => setShowCamera(true)}>
                       <Camera className="h-4 w-4 mr-2" />
-                      Take Photo
+                      {t("takePhoto")}
                     </Button>
                     <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
                       <Image className="h-4 w-4 mr-2" />
-                      Gallery
+                      {t("gallery")}
                     </Button>
                   </div>
                 </>
@@ -198,7 +207,7 @@ export default function FoodScanner() {
                   <p className="text-sm text-muted-foreground">{result.servingSize}</p>
                   {result.healthScore && (
                     <div className="flex items-center gap-1 mt-1">
-                      <span className="text-xs text-muted-foreground">Health Score:</span>
+                      <span className="text-xs text-muted-foreground">{t("healthScore")}:</span>
                       <span className={`text-xs font-medium ${result.healthScore >= 7 ? 'text-primary' : result.healthScore >= 4 ? 'text-accent' : 'text-destructive'}`}>
                         {result.healthScore}/10
                       </span>
@@ -211,10 +220,10 @@ export default function FoodScanner() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="breakfast">Breakfast</SelectItem>
-                      <SelectItem value="lunch">Lunch</SelectItem>
-                      <SelectItem value="dinner">Dinner</SelectItem>
-                      <SelectItem value="snack">Snack</SelectItem>
+                      <SelectItem value="breakfast">{t("breakfast")}</SelectItem>
+                      <SelectItem value="lunch">{t("lunch")}</SelectItem>
+                      <SelectItem value="dinner">{t("dinner")}</SelectItem>
+                      <SelectItem value="snack">{t("snack")}</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button 
@@ -228,7 +237,7 @@ export default function FoodScanner() {
                     ) : (
                       <>
                         <Plus className="h-4 w-4 mr-1" />
-                        Log
+                        {t("log")}
                       </>
                     )}
                   </Button>
@@ -237,19 +246,19 @@ export default function FoodScanner() {
               <div className="grid grid-cols-4 gap-2 text-center mb-4">
                 <div className="p-2 bg-background rounded-lg">
                   <p className="text-lg font-bold text-primary">{result.calories}</p>
-                  <p className="text-xs text-muted-foreground">Calories</p>
+                  <p className="text-xs text-muted-foreground">{t("calories")}</p>
                 </div>
                 <div className="p-2 bg-background rounded-lg">
                   <p className="text-lg font-bold text-foreground">{result.protein}g</p>
-                  <p className="text-xs text-muted-foreground">Protein</p>
+                  <p className="text-xs text-muted-foreground">{t("protein")}</p>
                 </div>
                 <div className="p-2 bg-background rounded-lg">
                   <p className="text-lg font-bold text-foreground">{result.carbs}g</p>
-                  <p className="text-xs text-muted-foreground">Carbs</p>
+                  <p className="text-xs text-muted-foreground">{t("carbs")}</p>
                 </div>
                 <div className="p-2 bg-background rounded-lg">
                   <p className="text-lg font-bold text-foreground">{result.fat}g</p>
-                  <p className="text-xs text-muted-foreground">Fat</p>
+                  <p className="text-xs text-muted-foreground">{t("fat")}</p>
                 </div>
               </div>
               
@@ -276,7 +285,7 @@ export default function FoodScanner() {
 
         {/* Recent Scans */}
         <div>
-          <h3 className="font-semibold text-foreground mb-3">Recent Logs</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("recentLogs")}</h3>
           <div className="space-y-2">
             {recentScans.length > 0 ? (
               recentScans.map((meal) => (
@@ -284,15 +293,15 @@ export default function FoodScanner() {
                   <CardContent className="p-3 flex justify-between items-center">
                     <div>
                       <span className="text-foreground">{meal.food_name}</span>
-                      <span className="text-xs text-muted-foreground ml-2">{meal.meal_type}</span>
+                      <span className="text-xs text-muted-foreground ml-2">{getMealTypeLabel(meal.meal_type || "")}</span>
                     </div>
-                    <span className="text-sm text-muted-foreground">{meal.calories} cal</span>
+                    <span className="text-sm text-muted-foreground">{meal.calories} {t("cal")}</span>
                   </CardContent>
                 </Card>
               ))
             ) : (
               <p className="text-sm text-muted-foreground text-center py-4">
-                No recent food logs. Start scanning!
+                {t("noRecentLogs")}
               </p>
             )}
           </div>

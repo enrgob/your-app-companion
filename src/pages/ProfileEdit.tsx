@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PageLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ interface ProfileData {
 
 export default function ProfileEdit() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -101,9 +103,9 @@ export default function ProfileEdit() {
     setSaving(false);
 
     if (error) {
-      toast.error("Failed to update profile");
+      toast.error(t("failedToUpdate"));
     } else {
-      toast.success("Profile updated successfully");
+      toast.success(t("profileUpdated"));
       navigate("/profile");
     }
   };
@@ -117,7 +119,7 @@ export default function ProfileEdit() {
   }
 
   return (
-    <PageLayout title="Edit Profile">
+    <PageLayout title={t("editProfile")}>
       <div className="space-y-4">
         {/* Back button */}
         <Button 
@@ -127,26 +129,26 @@ export default function ProfileEdit() {
           className="mb-2"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Profile
+          {t("backToProfile")}
         </Button>
 
         {/* Basic Info */}
         <Card className="border-border/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Basic Information</CardTitle>
+            <CardTitle className="text-base">{t("basicInformation")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="full_name">Full Name</Label>
+              <Label htmlFor="full_name">{t("fullName")}</Label>
               <Input
                 id="full_name"
                 value={profile.full_name}
                 onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                placeholder="Enter your name"
+                placeholder={t("enterYourName")}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="date_of_birth">Date of Birth</Label>
+              <Label htmlFor="date_of_birth">{t("dateOfBirth")}</Label>
               <Input
                 id="date_of_birth"
                 type="date"
@@ -155,29 +157,29 @@ export default function ProfileEdit() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gender">Gender</Label>
+              <Label htmlFor="gender">{t("gender")}</Label>
               <Select 
                 value={profile.gender} 
                 onValueChange={(value) => setProfile({ ...profile, gender: value })}
               >
                 <SelectTrigger id="gender">
-                  <SelectValue placeholder="Select gender" />
+                  <SelectValue placeholder={t("selectGender")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                  <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
+                  <SelectItem value="male">{t("male")}</SelectItem>
+                  <SelectItem value="female">{t("female")}</SelectItem>
+                  <SelectItem value="other">{t("other")}</SelectItem>
+                  <SelectItem value="prefer_not_to_say">{t("preferNotToSay")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="profession">Profession</Label>
+              <Label htmlFor="profession">{t("profession")}</Label>
               <Input
                 id="profession"
                 value={profile.profession}
                 onChange={(e) => setProfile({ ...profile, profession: e.target.value })}
-                placeholder="e.g., Software Engineer"
+                placeholder={t("professionPlaceholder")}
               />
             </div>
           </CardContent>
@@ -186,22 +188,22 @@ export default function ProfileEdit() {
         {/* Physical Metrics */}
         <Card className="border-border/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Physical Metrics</CardTitle>
+            <CardTitle className="text-base">{t("physicalMetrics")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="height">Height (cm)</Label>
+              <Label htmlFor="height">{t("height")} (cm)</Label>
               <Input
                 id="height"
                 type="number"
                 value={profile.height_cm || ""}
                 onChange={(e) => setProfile({ ...profile, height_cm: e.target.value ? Number(e.target.value) : null })}
-                placeholder="170"
+                placeholder={t("heightPlaceholder")}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="current_weight">Current Weight (kg)</Label>
+                <Label htmlFor="current_weight">{t("currentWeightKg")}</Label>
                 <Input
                   id="current_weight"
                   type="number"
@@ -212,7 +214,7 @@ export default function ProfileEdit() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="target_weight">Target Weight (kg)</Label>
+                <Label htmlFor="target_weight">{t("targetWeightKg")}</Label>
                 <Input
                   id="target_weight"
                   type="number"
@@ -229,7 +231,7 @@ export default function ProfileEdit() {
         {/* Activity Level */}
         <Card className="border-border/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Activity Level</CardTitle>
+            <CardTitle className="text-base">{t("activityLevel")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Select 
@@ -237,14 +239,14 @@ export default function ProfileEdit() {
               onValueChange={(value) => setProfile({ ...profile, activity_level: value })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select activity level" />
+                <SelectValue placeholder={t("selectActivityLevel")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="sedentary">Sedentary (little or no exercise)</SelectItem>
-                <SelectItem value="light">Lightly Active (1-3 days/week)</SelectItem>
-                <SelectItem value="moderate">Moderately Active (3-5 days/week)</SelectItem>
-                <SelectItem value="active">Very Active (6-7 days/week)</SelectItem>
-                <SelectItem value="extra_active">Extra Active (athlete/physical job)</SelectItem>
+                <SelectItem value="sedentary">{t("sedentary")}</SelectItem>
+                <SelectItem value="light">{t("lightlyActive")}</SelectItem>
+                <SelectItem value="moderate">{t("moderatelyActive")}</SelectItem>
+                <SelectItem value="active">{t("veryActive")}</SelectItem>
+                <SelectItem value="extra_active">{t("extraActive")}</SelectItem>
               </SelectContent>
             </Select>
           </CardContent>
@@ -261,7 +263,7 @@ export default function ProfileEdit() {
           ) : (
             <Save className="h-4 w-4 mr-2" />
           )}
-          Save Changes
+          {t("saveChanges")}
         </Button>
       </div>
     </PageLayout>

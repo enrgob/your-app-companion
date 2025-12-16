@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { PageLayout } from "@/components/layout";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dumbbell, Timer, Flame, Play, RotateCcw, Loader2, Check } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { generateWorkout, logWorkout, WorkoutPlan, WorkoutExercise } from "@/lib/api";
+import { generateWorkout, logWorkout, WorkoutPlan } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 interface ExerciseState {
@@ -20,6 +21,7 @@ interface ExerciseState {
 }
 
 export default function Workouts() {
+  const { t } = useLanguage();
   const [workoutType, setWorkoutType] = useState<"strength" | "cardio" | "flexibility" | "hiit" | "full-body">("strength");
   const [exercises, setExercises] = useState<ExerciseState[]>([]);
   const [workoutStarted, setWorkoutStarted] = useState(false);
@@ -49,8 +51,8 @@ export default function Workouts() {
     mutationFn: logWorkout,
     onSuccess: () => {
       toast({
-        title: "Workout logged!",
-        description: "Great job completing your workout!",
+        title: t("workoutLogged"),
+        description: t("greatJobCompleting"),
       });
       setWorkoutStarted(false);
       setExercises([]);
@@ -58,8 +60,8 @@ export default function Workouts() {
     },
     onError: (error) => {
       toast({
-        title: "Failed to log workout",
-        description: error instanceof Error ? error.message : "Please try again",
+        title: t("failedToLogWorkout"),
+        description: error instanceof Error ? error.message : t("tryAgain"),
         variant: "destructive",
       });
     },
@@ -73,14 +75,14 @@ export default function Workouts() {
       setWorkoutStarted(false);
       setExercises([]);
       toast({
-        title: "New workout generated!",
-        description: "Your personalized workout is ready.",
+        title: t("newWorkoutGenerated"),
+        description: t("personalizedWorkoutReady"),
       });
     },
     onError: (error) => {
       toast({
-        title: "Failed to generate workout",
-        description: error instanceof Error ? error.message : "Please try again",
+        title: t("failedToGenerateWorkout"),
+        description: error instanceof Error ? error.message : t("tryAgain"),
         variant: "destructive",
       });
     },
@@ -119,14 +121,14 @@ export default function Workouts() {
   };
 
   return (
-    <PageLayout title="Workouts">
+    <PageLayout title={t("workouts")}>
       <div className="space-y-4">
         {/* Workout Type Selector */}
         <Tabs value={workoutType} onValueChange={handleWorkoutTypeChange} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="strength">Strength</TabsTrigger>
-            <TabsTrigger value="cardio">Cardio</TabsTrigger>
-            <TabsTrigger value="flexibility">Flexibility</TabsTrigger>
+            <TabsTrigger value="strength">{t("strength")}</TabsTrigger>
+            <TabsTrigger value="cardio">{t("cardio")}</TabsTrigger>
+            <TabsTrigger value="flexibility">{t("flexibility")}</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -135,7 +137,7 @@ export default function Workouts() {
           <Card className="border-border/50">
             <CardContent className="p-8 flex flex-col items-center justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-              <p className="text-muted-foreground">Generating your personalized workout...</p>
+              <p className="text-muted-foreground">{t("generatingWorkout")}</p>
             </CardContent>
           </Card>
         )}
@@ -144,9 +146,9 @@ export default function Workouts() {
         {error && (
           <Card className="border-destructive/50 bg-destructive/5">
             <CardContent className="p-4 text-center">
-              <p className="text-destructive mb-2">Failed to generate workout</p>
+              <p className="text-destructive mb-2">{t("failedToGenerateWorkout")}</p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
-                Try Again
+                {t("tryAgain")}
               </Button>
             </CardContent>
           </Card>
@@ -166,7 +168,7 @@ export default function Workouts() {
                 {!workoutStarted ? (
                   <Button className="bg-primary" onClick={() => initializeExercises(workout)}>
                     <Play className="h-4 w-4 mr-2" />
-                    Start
+                    {t("startWorkoutBtn")}
                   </Button>
                 ) : completedCount === totalExercises && totalExercises > 0 ? (
                   <Button 
@@ -179,7 +181,7 @@ export default function Workouts() {
                     ) : (
                       <>
                         <Check className="h-4 w-4 mr-2" />
-                        Complete
+                        {t("complete")}
                       </>
                     )}
                   </Button>
@@ -191,21 +193,21 @@ export default function Workouts() {
                     <Timer className="h-4 w-4 text-muted-foreground" />
                     <span className="font-bold text-foreground">{workout.duration}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">mins</p>
+                  <p className="text-xs text-muted-foreground">{t("mins")}</p>
                 </div>
                 <div className="p-2 bg-background rounded-lg">
                   <div className="flex items-center justify-center gap-1">
                     <Flame className="h-4 w-4 text-accent" />
                     <span className="font-bold text-foreground">{workout.estimatedCalories}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">cal</p>
+                  <p className="text-xs text-muted-foreground">{t("cal")}</p>
                 </div>
                 <div className="p-2 bg-background rounded-lg">
                   <div className="flex items-center justify-center gap-1">
                     <Dumbbell className="h-4 w-4 text-primary" />
                     <span className="font-bold text-foreground">{totalExercises}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">exercises</p>
+                  <p className="text-xs text-muted-foreground">{t("exercises")}</p>
                 </div>
               </div>
             </CardContent>
@@ -216,9 +218,9 @@ export default function Workouts() {
         {workoutStarted && exercises.length > 0 && (
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Progress</span>
+              <span className="text-muted-foreground">{t("progress")}</span>
               <span className="font-medium text-foreground">
-                {completedCount}/{exercises.length} completed
+                {completedCount}/{exercises.length} {t("completed")}
               </span>
             </div>
             <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -234,7 +236,7 @@ export default function Workouts() {
         {workoutStarted && exercises.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-foreground">Exercises</h3>
+              <h3 className="font-semibold text-foreground">{t("exercisesTitle")}</h3>
               <Button 
                 variant="ghost" 
                 size="sm" 
@@ -242,7 +244,7 @@ export default function Workouts() {
                 onClick={() => setExercises(prev => prev.map(e => ({ ...e, completed: false })))}
               >
                 <RotateCcw className="h-4 w-4 mr-1" />
-                Reset
+                {t("reset")}
               </Button>
             </div>
 
@@ -271,10 +273,10 @@ export default function Workouts() {
                         {exercise.name}
                       </p>
                       <div className="flex gap-4 mt-1 text-sm text-muted-foreground flex-wrap">
-                        {exercise.sets && <span>{exercise.sets} sets</span>}
+                        {exercise.sets && <span>{exercise.sets} {t("sets")}</span>}
                         {exercise.reps && <span>{exercise.reps}</span>}
                         {exercise.duration && <span>{exercise.duration}</span>}
-                        {exercise.rest && <span>Rest: {exercise.rest}</span>}
+                        {exercise.rest && <span>{t("rest")}: {exercise.rest}</span>}
                       </div>
                       {!exercise.completed && (
                         <p className="text-xs text-muted-foreground mt-2">{exercise.instructions}</p>
@@ -291,25 +293,25 @@ export default function Workouts() {
         {workout && !workoutStarted && (
           <Card className="border-border/50">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Workout Preview</CardTitle>
+              <CardTitle className="text-sm font-medium">{t("workoutPreview")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Warmup ({workout.warmup.duration} min)</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("warmup")} ({workout.warmup.duration} {t("mins")})</p>
                 <p className="text-sm text-foreground">
                   {workout.warmup.exercises.map(e => e.name).join(", ")}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground mb-1">
-                  Main Workout {workout.mainWorkout.rounds && `(${workout.mainWorkout.rounds} rounds)`}
+                  {t("mainWorkout")} {workout.mainWorkout.rounds && `(${workout.mainWorkout.rounds} ${t("rounds")})`}
                 </p>
                 <p className="text-sm text-foreground">
                   {workout.mainWorkout.exercises.map(e => e.name).join(", ")}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground mb-1">Cooldown ({workout.cooldown.duration} min)</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("cooldown")} ({workout.cooldown.duration} {t("mins")})</p>
                 <p className="text-sm text-foreground">
                   {workout.cooldown.exercises.map(e => e.name).join(", ")}
                 </p>
@@ -323,7 +325,7 @@ export default function Workouts() {
           <Card className="border-border/50">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Workout Tips
+                {t("workoutTips")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -349,7 +351,7 @@ export default function Workouts() {
             ) : (
               <RotateCcw className="h-4 w-4 mr-2" />
             )}
-            Generate New Workout
+            {t("generateNewWorkout")}
           </Button>
         )}
       </div>
