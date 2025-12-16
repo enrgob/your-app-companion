@@ -42,7 +42,7 @@ export default function Index() {
           EnrFit AI
         </h1>
         <p className="text-muted-foreground text-lg mb-8 animate-slide-up">
-          Your Personal Health Assistant
+          Your Personal AI Fitness Coach
         </p>
 
         {/* Features Grid */}
