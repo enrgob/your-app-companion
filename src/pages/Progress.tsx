@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TrendingDown, Scale, Flame, Dumbbell, Award, Loader2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { format, subDays } from "date-fns";
+import { WeightLogDialog } from "@/components/progress/WeightLogDialog";
 
 interface WeeklyData {
   day: string;
@@ -198,12 +199,15 @@ export default function Progress() {
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-medium">Weight Progress</CardTitle>
-              {weightChartData.length > 0 && (
-                <div className="flex items-center gap-1 text-primary">
-                  <TrendingDown className="h-4 w-4" />
-                  <span className="text-sm font-medium">{weightChange} kg</span>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                {weightChartData.length > 0 && (
+                  <div className="flex items-center gap-1 text-primary">
+                    <TrendingDown className="h-4 w-4" />
+                    <span className="text-sm font-medium">{weightChange} kg</span>
+                  </div>
+                )}
+                <WeightLogDialog />
+              </div>
             </div>
           </CardHeader>
           <CardContent>
