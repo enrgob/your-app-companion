@@ -2,3 +2,12 @@ project_id = "tzjrqiuttozpznksripo"
 
 [functions.user-stats]
 verify_jwt = false
+
+[functions.analyze-food]
+verify_jwt = false
+
+[functions.generate-meal-plan]
+verify_jwt = false
+
+[functions.generate-workout]
+verify_jwt = false

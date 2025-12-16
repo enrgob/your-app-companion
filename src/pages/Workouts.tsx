@@ -4,42 +4,125 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dumbbell, Timer, Flame, Play, RotateCcw } from "lucide-react";
+import { Dumbbell, Timer, Flame, Play, RotateCcw, Loader2, Check } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { generateWorkout, logWorkout, WorkoutPlan, WorkoutExercise } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
-interface Exercise {
-  id: string;
+interface ExerciseState {
   name: string;
-  sets: number;
-  reps: string;
-  rest: string;
+  sets?: number;
+  reps?: string;
+  duration?: string;
+  rest?: string;
+  instructions: string;
   completed: boolean;
 }
 
 export default function Workouts() {
-  const [workoutType, setWorkoutType] = useState("strength");
-  const [exercises, setExercises] = useState<Exercise[]>([
-    { id: "1", name: "Push-ups", sets: 3, reps: "12-15", rest: "60s", completed: false },
-    { id: "2", name: "Squats", sets: 4, reps: "10-12", rest: "90s", completed: false },
-    { id: "3", name: "Plank", sets: 3, reps: "30s hold", rest: "45s", completed: false },
-    { id: "4", name: "Lunges", sets: 3, reps: "10 each leg", rest: "60s", completed: false },
-    { id: "5", name: "Dumbbell Rows", sets: 3, reps: "12", rest: "60s", completed: false },
-  ]);
+  const [workoutType, setWorkoutType] = useState<"strength" | "cardio" | "flexibility" | "hiit" | "full-body">("strength");
+  const [exercises, setExercises] = useState<ExerciseState[]>([]);
+  const [workoutStarted, setWorkoutStarted] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const toggleExercise = (id: string) => {
+  // Fetch AI-generated workout
+  const { data: workout, isLoading, error, refetch } = useQuery({
+    queryKey: ["workout", workoutType],
+    queryFn: () => generateWorkout(workoutType, 30),
+    staleTime: 1000 * 60 * 30,
+  });
+
+  // Initialize exercises from workout data
+  const initializeExercises = (workoutData: WorkoutPlan) => {
+    const allExercises: ExerciseState[] = [
+      ...workoutData.warmup.exercises.map(e => ({ ...e, completed: false })),
+      ...workoutData.mainWorkout.exercises.map(e => ({ ...e, completed: false })),
+      ...workoutData.cooldown.exercises.map(e => ({ ...e, completed: false })),
+    ];
+    setExercises(allExercises);
+    setWorkoutStarted(true);
+  };
+
+  // Log workout mutation
+  const logWorkoutMutation = useMutation({
+    mutationFn: logWorkout,
+    onSuccess: () => {
+      toast({
+        title: "Workout logged!",
+        description: "Great job completing your workout!",
+      });
+      setWorkoutStarted(false);
+      setExercises([]);
+      queryClient.invalidateQueries({ queryKey: ["workout-logs"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to log workout",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Regenerate mutation
+  const regenerateMutation = useMutation({
+    mutationFn: () => generateWorkout(workoutType, 30),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["workout", workoutType], data);
+      setWorkoutStarted(false);
+      setExercises([]);
+      toast({
+        title: "New workout generated!",
+        description: "Your personalized workout is ready.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to generate workout",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleExercise = (index: number) => {
     setExercises((prev) =>
-      prev.map((ex) => (ex.id === id ? { ...ex, completed: !ex.completed } : ex))
+      prev.map((ex, i) => (i === index ? { ...ex, completed: !ex.completed } : ex))
     );
   };
 
+  const handleCompleteWorkout = () => {
+    if (!workout) return;
+    
+    const completedCount = exercises.filter(e => e.completed).length;
+    
+    logWorkoutMutation.mutate({
+      workout_name: workout.workoutName,
+      workout_type: workout.type,
+      duration_minutes: workout.duration,
+      calories_burned: workout.estimatedCalories,
+      exercises_completed: completedCount,
+    });
+  };
+
   const completedCount = exercises.filter((e) => e.completed).length;
-  const totalCalories = 320;
-  const estimatedTime = 45;
+  const totalExercises = exercises.length || (workout ? 
+    workout.warmup.exercises.length + 
+    workout.mainWorkout.exercises.length + 
+    workout.cooldown.exercises.length : 0);
+
+  const handleWorkoutTypeChange = (type: string) => {
+    setWorkoutType(type as typeof workoutType);
+    setWorkoutStarted(false);
+    setExercises([]);
+  };
 
   return (
     <PageLayout title="Workouts">
       <div className="space-y-4">
         {/* Workout Type Selector */}
-        <Tabs value={workoutType} onValueChange={setWorkoutType} className="w-full">
+        <Tabs value={workoutType} onValueChange={handleWorkoutTypeChange} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="strength">Strength</TabsTrigger>
             <TabsTrigger value="cardio">Cardio</TabsTrigger>
@@ -47,124 +130,228 @@ export default function Workouts() {
           </TabsList>
         </Tabs>
 
-        {/* Today's Workout Summary */}
-        <Card className="border-primary/50 bg-primary/5">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-semibold text-foreground">Today's Workout</h3>
-                <p className="text-sm text-muted-foreground">Full Body Strength</p>
-              </div>
-              <Button className="bg-primary">
-                <Play className="h-4 w-4 mr-2" />
-                Start
+        {/* Loading State */}
+        {isLoading && (
+          <Card className="border-border/50">
+            <CardContent className="p-8 flex flex-col items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
+              <p className="text-muted-foreground">Generating your personalized workout...</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <Card className="border-destructive/50 bg-destructive/5">
+            <CardContent className="p-4 text-center">
+              <p className="text-destructive mb-2">Failed to generate workout</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Try Again
               </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2 bg-background rounded-lg">
-                <div className="flex items-center justify-center gap-1">
-                  <Timer className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-bold text-foreground">{estimatedTime}</span>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Today's Workout Summary */}
+        {workout && (
+          <Card className="border-primary/50 bg-primary/5">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="font-semibold text-foreground">{workout.workoutName}</h3>
+                  <p className="text-sm text-muted-foreground capitalize">
+                    {workout.difficulty} • {workout.type}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">mins</p>
+                {!workoutStarted ? (
+                  <Button className="bg-primary" onClick={() => initializeExercises(workout)}>
+                    <Play className="h-4 w-4 mr-2" />
+                    Start
+                  </Button>
+                ) : completedCount === totalExercises && totalExercises > 0 ? (
+                  <Button 
+                    className="bg-primary" 
+                    onClick={handleCompleteWorkout}
+                    disabled={logWorkoutMutation.isPending}
+                  >
+                    {logWorkoutMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Check className="h-4 w-4 mr-2" />
+                        Complete
+                      </>
+                    )}
+                  </Button>
+                ) : null}
               </div>
-              <div className="p-2 bg-background rounded-lg">
-                <div className="flex items-center justify-center gap-1">
-                  <Flame className="h-4 w-4 text-accent" />
-                  <span className="font-bold text-foreground">{totalCalories}</span>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 bg-background rounded-lg">
+                  <div className="flex items-center justify-center gap-1">
+                    <Timer className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-bold text-foreground">{workout.duration}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">mins</p>
                 </div>
-                <p className="text-xs text-muted-foreground">cal</p>
-              </div>
-              <div className="p-2 bg-background rounded-lg">
-                <div className="flex items-center justify-center gap-1">
-                  <Dumbbell className="h-4 w-4 text-primary" />
-                  <span className="font-bold text-foreground">{exercises.length}</span>
+                <div className="p-2 bg-background rounded-lg">
+                  <div className="flex items-center justify-center gap-1">
+                    <Flame className="h-4 w-4 text-accent" />
+                    <span className="font-bold text-foreground">{workout.estimatedCalories}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">cal</p>
                 </div>
-                <p className="text-xs text-muted-foreground">exercises</p>
+                <div className="p-2 bg-background rounded-lg">
+                  <div className="flex items-center justify-center gap-1">
+                    <Dumbbell className="h-4 w-4 text-primary" />
+                    <span className="font-bold text-foreground">{totalExercises}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">exercises</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Progress</span>
-            <span className="font-medium text-foreground">
-              {completedCount}/{exercises.length} completed
-            </span>
+        {workoutStarted && exercises.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Progress</span>
+              <span className="font-medium text-foreground">
+                {completedCount}/{exercises.length} completed
+              </span>
+            </div>
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-primary transition-all duration-300"
+                style={{ width: `${(completedCount / exercises.length) * 100}%` }}
+              />
+            </div>
           </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all duration-300"
-              style={{ width: `${(completedCount / exercises.length) * 100}%` }}
-            />
-          </div>
-        </div>
+        )}
 
         {/* Exercise List */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-foreground">Exercises</h3>
-            <Button variant="ghost" size="sm" className="text-muted-foreground">
-              <RotateCcw className="h-4 w-4 mr-1" />
-              Reset
-            </Button>
-          </div>
+        {workoutStarted && exercises.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-foreground">Exercises</h3>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-muted-foreground"
+                onClick={() => setExercises(prev => prev.map(e => ({ ...e, completed: false })))}
+              >
+                <RotateCcw className="h-4 w-4 mr-1" />
+                Reset
+              </Button>
+            </div>
 
-          {exercises.map((exercise) => (
-            <Card
-              key={exercise.id}
-              className={`border-border/50 transition-all ${
-                exercise.completed ? "bg-primary/5 border-primary/30" : ""
-              }`}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start gap-4">
-                  <Checkbox
-                    checked={exercise.completed}
-                    onCheckedChange={() => toggleExercise(exercise.id)}
-                    className="mt-1"
-                  />
-                  <div className="flex-1">
-                    <p
-                      className={`font-medium ${
-                        exercise.completed
-                          ? "text-muted-foreground line-through"
-                          : "text-foreground"
-                      }`}
-                    >
-                      {exercise.name}
-                    </p>
-                    <div className="flex gap-4 mt-1 text-sm text-muted-foreground">
-                      <span>{exercise.sets} sets</span>
-                      <span>{exercise.reps}</span>
-                      <span>Rest: {exercise.rest}</span>
+            {exercises.map((exercise, index) => (
+              <Card
+                key={index}
+                className={`border-border/50 transition-all ${
+                  exercise.completed ? "bg-primary/5 border-primary/30" : ""
+                }`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-4">
+                    <Checkbox
+                      checked={exercise.completed}
+                      onCheckedChange={() => toggleExercise(index)}
+                      className="mt-1"
+                    />
+                    <div className="flex-1">
+                      <p
+                        className={`font-medium ${
+                          exercise.completed
+                            ? "text-muted-foreground line-through"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {exercise.name}
+                      </p>
+                      <div className="flex gap-4 mt-1 text-sm text-muted-foreground flex-wrap">
+                        {exercise.sets && <span>{exercise.sets} sets</span>}
+                        {exercise.reps && <span>{exercise.reps}</span>}
+                        {exercise.duration && <span>{exercise.duration}</span>}
+                        {exercise.rest && <span>Rest: {exercise.rest}</span>}
+                      </div>
+                      {!exercise.completed && (
+                        <p className="text-xs text-muted-foreground mt-2">{exercise.instructions}</p>
+                      )}
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
-        {/* Alternative Exercises */}
-        <Card className="border-border/50">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Need Alternatives?
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-3">
-              Tap any exercise to see alternative movements based on your equipment and fitness
-              level.
-            </p>
-            <Button variant="outline" size="sm" className="w-full">
-              View Alternatives
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Preview exercises when not started */}
+        {workout && !workoutStarted && (
+          <Card className="border-border/50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium">Workout Preview</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Warmup ({workout.warmup.duration} min)</p>
+                <p className="text-sm text-foreground">
+                  {workout.warmup.exercises.map(e => e.name).join(", ")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Main Workout {workout.mainWorkout.rounds && `(${workout.mainWorkout.rounds} rounds)`}
+                </p>
+                <p className="text-sm text-foreground">
+                  {workout.mainWorkout.exercises.map(e => e.name).join(", ")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Cooldown ({workout.cooldown.duration} min)</p>
+                <p className="text-sm text-foreground">
+                  {workout.cooldown.exercises.map(e => e.name).join(", ")}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Tips */}
+        {workout?.tips && workout.tips.length > 0 && (
+          <Card className="border-border/50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Workout Tips
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                {workout.tips.map((tip, i) => (
+                  <li key={i}>• {tip}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Regenerate Button */}
+        {workout && (
+          <Button 
+            variant="outline" 
+            className="w-full"
+            onClick={() => regenerateMutation.mutate()}
+            disabled={regenerateMutation.isPending}
+          >
+            {regenerateMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <RotateCcw className="h-4 w-4 mr-2" />
+            )}
+            Generate New Workout
+          </Button>
+        )}
       </div>
     </PageLayout>
   );
