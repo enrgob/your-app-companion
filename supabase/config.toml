@@ -4,10 +4,10 @@ project_id = "tzjrqiuttozpznksripo"
 verify_jwt = false
 
 [functions.analyze-food]
-verify_jwt = false
+verify_jwt = true
 
 [functions.generate-meal-plan]
-verify_jwt = false
+verify_jwt = true
 
 [functions.generate-workout]
-verify_jwt = false
+verify_jwt = true
