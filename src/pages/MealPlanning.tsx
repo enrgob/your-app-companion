@@ -7,11 +7,13 @@ import { Calendar, RefreshCw, Coffee, UtensilsCrossed, Moon, Apple, Loader2 } fr
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { generateMealPlan, MealItem, getDailyNutritionStats } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { MealTrackingCard } from "@/components/meal-planning/MealTrackingCard";
 
 export default function MealPlanning() {
   const [activeTab, setActiveTab] = useState("breakfast");
   const { toast } = useToast();
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const today = new Date().toISOString().split('T')[0];
 
@@ -83,7 +85,7 @@ export default function MealPlanning() {
   };
 
   return (
-    <PageLayout title="Meal Planning">
+    <PageLayout title={t("mealPlanning")}>
       <div className="space-y-4">
         {/* Date Selector */}
         <Card className="border-border/50">
@@ -91,7 +93,7 @@ export default function MealPlanning() {
             <div className="flex items-center gap-3">
               <Calendar className="h-5 w-5 text-primary" />
               <div>
-                <p className="font-medium text-foreground">Today's Plan</p>
+                <p className="font-medium text-foreground">{t("todaysPlan")}</p>
                 <p className="text-sm text-muted-foreground">
                   {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
                 </p>
@@ -106,28 +108,28 @@ export default function MealPlanning() {
         {/* Daily Summary */}
         <Card className="border-border/50 bg-primary/5">
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-2">AI-Generated Plan</p>
+            <p className="text-xs text-muted-foreground mb-2">{t("aiGeneratedPlan")}</p>
             <div className="grid grid-cols-4 gap-2 text-center">
               <div>
                 <p className="text-lg font-bold text-primary">{dailyTotals.calories}</p>
-                <p className="text-xs text-muted-foreground">Calories</p>
+                <p className="text-xs text-muted-foreground">{t("calories")}</p>
               </div>
               <div>
                 <p className="text-lg font-bold text-foreground">{dailyTotals.protein}g</p>
-                <p className="text-xs text-muted-foreground">Protein</p>
+                <p className="text-xs text-muted-foreground">{t("protein")}</p>
               </div>
               <div>
                 <p className="text-lg font-bold text-foreground">{dailyTotals.carbs}g</p>
-                <p className="text-xs text-muted-foreground">Carbs</p>
+                <p className="text-xs text-muted-foreground">{t("carbs")}</p>
               </div>
               <div>
                 <p className="text-lg font-bold text-foreground">{dailyTotals.fat}g</p>
-                <p className="text-xs text-muted-foreground">Fat</p>
+                <p className="text-xs text-muted-foreground">{t("fat")}</p>
               </div>
             </div>
             {nutritionStats && nutritionStats.meal_count > 0 && (
               <div className="mt-3 pt-3 border-t border-border/50">
-                <p className="text-xs text-muted-foreground mb-1">Logged Today</p>
+                <p className="text-xs text-muted-foreground mb-1">{t("loggedToday")}</p>
                 <p className="text-sm">
                   <span className="text-primary font-medium">{nutritionStats.total_calories}</span>
                   <span className="text-muted-foreground"> cal from {nutritionStats.meal_count} meals</span>
@@ -163,12 +165,22 @@ export default function MealPlanning() {
         {mealPlan && (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
-              {Object.entries(tabIcons).map(([key, Icon]) => (
-                <TabsTrigger key={key} value={key} className="flex flex-col gap-1 py-2">
-                  <Icon className="h-4 w-4" />
-                  <span className="text-xs capitalize">{key}</span>
-                </TabsTrigger>
-              ))}
+              <TabsTrigger value="breakfast" className="flex flex-col gap-1 py-2">
+                <Coffee className="h-4 w-4" />
+                <span className="text-xs">{t("breakfast")}</span>
+              </TabsTrigger>
+              <TabsTrigger value="lunch" className="flex flex-col gap-1 py-2">
+                <UtensilsCrossed className="h-4 w-4" />
+                <span className="text-xs">{t("lunch")}</span>
+              </TabsTrigger>
+              <TabsTrigger value="dinner" className="flex flex-col gap-1 py-2">
+                <Moon className="h-4 w-4" />
+                <span className="text-xs">{t("dinner")}</span>
+              </TabsTrigger>
+              <TabsTrigger value="snacks" className="flex flex-col gap-1 py-2">
+                <Apple className="h-4 w-4" />
+                <span className="text-xs">{t("snacks")}</span>
+              </TabsTrigger>
             </TabsList>
 
             {Object.keys(tabIcons).map((mealType) => (
@@ -182,7 +194,7 @@ export default function MealPlanning() {
                   />
                 ))}
                 {getMealItems(mealType).length === 0 && (
-                  <p className="text-center text-muted-foreground py-4">No meals planned</p>
+                  <p className="text-center text-muted-foreground py-4">{t("noMealsPlanned")}</p>
                 )}
               </TabsContent>
             ))}
@@ -193,7 +205,7 @@ export default function MealPlanning() {
         {mealPlan?.tips && mealPlan.tips.length > 0 && (
           <Card className="border-border/50">
             <CardContent className="p-4">
-              <p className="text-sm font-medium text-foreground mb-2">Tips</p>
+              <p className="text-sm font-medium text-foreground mb-2">{t("tips")}</p>
               <ul className="text-sm text-muted-foreground space-y-1">
                 {mealPlan.tips.map((tip, i) => (
                   <li key={i}>• {tip}</li>
@@ -215,7 +227,7 @@ export default function MealPlanning() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Regenerate Plan
+          {t("regeneratePlan")}
         </Button>
       </div>
     </PageLayout>

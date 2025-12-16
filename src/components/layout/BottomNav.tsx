@@ -1,17 +1,20 @@
 import { Home, Utensils, Camera, TrendingUp, User } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { TranslationKey } from "@/lib/translations";
 
-const navItems = [
-  { icon: Home, label: "Home", href: "/dashboard" },
-  { icon: Utensils, label: "Meals", href: "/meal-planning" },
-  { icon: Camera, label: "Scan", href: "/food-scanner", isMain: true },
-  { icon: TrendingUp, label: "Progress", href: "/progress" },
-  { icon: User, label: "Profile", href: "/profile" },
+const navItems: { icon: typeof Home; labelKey: TranslationKey; href: string; isMain?: boolean }[] = [
+  { icon: Home, labelKey: "home", href: "/dashboard" },
+  { icon: Utensils, labelKey: "mealPlans", href: "/meal-planning" },
+  { icon: Camera, labelKey: "scanner", href: "/food-scanner", isMain: true },
+  { icon: TrendingUp, labelKey: "progress", href: "/progress" },
+  { icon: User, labelKey: "profile", href: "/profile" },
 ];
 
 export function BottomNav() {
   const location = useLocation();
+  const { t } = useLanguage();
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-t border-border safe-bottom">
@@ -30,7 +33,7 @@ export function BottomNav() {
                 <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-lg animate-pulse-glow">
                   <Icon className="h-6 w-6 text-primary-foreground" />
                 </div>
-                <span className="text-xs mt-1 text-muted-foreground">{item.label}</span>
+                <span className="text-xs mt-1 text-muted-foreground">{t(item.labelKey)}</span>
               </Link>
             );
           }
@@ -46,7 +49,7 @@ export function BottomNav() {
             >
               <Icon className={cn("h-6 w-6", isActive && "stroke-[2.5]")} />
               <span className={cn("text-xs mt-1", isActive && "font-medium")}>
-                {item.label}
+                {t(item.labelKey)}
               </span>
             </Link>
           );

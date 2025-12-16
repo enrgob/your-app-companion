@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PageLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,6 +20,7 @@ interface WeeklyData {
 
 export default function Progress() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [period, setPeriod] = useState("weekly");
   const [stats, setStats] = useState({ workouts: 0, streak: 0 });
@@ -175,22 +177,22 @@ export default function Progress() {
     : 0;
 
   const achievements = [
-    { icon: Award, title: "First Week Complete", description: "Logged meals for 7 days", unlocked: stats.streak >= 7 },
-    { icon: Flame, title: "Calorie Master", description: "Hit your calorie goal 5 days in a row", unlocked: false },
-    { icon: Scale, title: "Weight Warrior", description: "Lost 1kg this month", unlocked: parseFloat(weightChange) <= -1 },
-    { icon: Dumbbell, title: "Workout Champion", description: "Complete 10 workouts", unlocked: stats.workouts >= 10 },
+    { icon: Award, titleKey: "firstWeekComplete" as const, descKey: "loggedMeals7Days" as const, unlocked: stats.streak >= 7 },
+    { icon: Flame, titleKey: "calorieMaster" as const, descKey: "hitCalorieGoal" as const, unlocked: false },
+    { icon: Scale, titleKey: "weightWarrior" as const, descKey: "lost1kg" as const, unlocked: parseFloat(weightChange) <= -1 },
+    { icon: Dumbbell, titleKey: "workoutChampion" as const, descKey: "complete10Workouts" as const, unlocked: stats.workouts >= 10 },
   ];
 
   return (
-    <PageLayout title="Progress">
+    <PageLayout title={t("progress")}>
       <div className="space-y-4">
         {/* Period Selector */}
         <Tabs value={period} onValueChange={setPeriod} className="w-full">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="daily">Daily</TabsTrigger>
-            <TabsTrigger value="weekly">Weekly</TabsTrigger>
-            <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            <TabsTrigger value="yearly">Yearly</TabsTrigger>
+            <TabsTrigger value="daily">{t("daily")}</TabsTrigger>
+            <TabsTrigger value="weekly">{t("weekly")}</TabsTrigger>
+            <TabsTrigger value="monthly">{t("monthly")}</TabsTrigger>
+            <TabsTrigger value="yearly">{t("yearly")}</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -198,7 +200,7 @@ export default function Progress() {
         <Card className="border-border/50">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium">Weight Progress</CardTitle>
+              <CardTitle className="text-base font-medium">{t("weightProgress")}</CardTitle>
               <div className="flex items-center gap-2">
                 {weightChartData.length > 0 && (
                   <div className="flex items-center gap-1 text-primary">
@@ -234,7 +236,7 @@ export default function Progress() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="text-center text-muted-foreground py-8">No weight data logged yet</p>
+              <p className="text-center text-muted-foreground py-8">{t("noWeightData")}</p>
             )}
           </CardContent>
         </Card>
@@ -243,7 +245,7 @@ export default function Progress() {
         <Card className="border-border/50">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-medium">Calorie Intake</CardTitle>
+              <CardTitle className="text-base font-medium">{t("calorieIntake")}</CardTitle>
               <span className="text-sm text-muted-foreground">Avg: {avgCalories.toLocaleString()} cal</span>
             </div>
           </CardHeader>
@@ -280,21 +282,21 @@ export default function Progress() {
             <CardContent className="p-4 text-center">
               <Dumbbell className="h-6 w-6 text-accent mx-auto mb-2" />
               <p className="text-2xl font-bold text-foreground">{stats.workouts}</p>
-              <p className="text-xs text-muted-foreground">Workouts This Week</p>
+              <p className="text-xs text-muted-foreground">{t("workoutsThisWeek")}</p>
             </CardContent>
           </Card>
           <Card className="border-border/50">
             <CardContent className="p-4 text-center">
               <Flame className="h-6 w-6 text-accent mx-auto mb-2" />
               <p className="text-2xl font-bold text-foreground">{stats.streak}</p>
-              <p className="text-xs text-muted-foreground">Day Streak</p>
+              <p className="text-xs text-muted-foreground">{t("dayStreak")}</p>
             </CardContent>
           </Card>
         </div>
 
         {/* Achievements */}
         <div>
-          <h3 className="font-semibold text-foreground mb-3">Achievements</h3>
+          <h3 className="font-semibold text-foreground mb-3">{t("achievements")}</h3>
           <div className="grid grid-cols-2 gap-3">
             {achievements.map((achievement, index) => (
               <Card
@@ -315,9 +317,9 @@ export default function Progress() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">
-                      {achievement.title}
+                      {t(achievement.titleKey)}
                     </p>
-                    <p className="text-xs text-muted-foreground">{achievement.description}</p>
+                    <p className="text-xs text-muted-foreground">{t(achievement.descKey)}</p>
                   </div>
                 </CardContent>
               </Card>

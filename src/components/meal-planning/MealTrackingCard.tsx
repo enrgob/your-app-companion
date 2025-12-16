@@ -2,7 +2,6 @@ import { useState } from "react";
 import { z } from "zod";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -10,9 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check, X, Edit3, Loader2 } from "lucide-react";
+import { Check, Edit3, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { logMeal, analyzeFood, MealItem } from "@/lib/api";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const customFoodSchema = z.object({
   description: z.string().trim().min(3, "Please describe what you ate").max(500, "Description too long"),
@@ -25,6 +25,7 @@ interface MealTrackingCardProps {
 }
 
 export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingCardProps) {
+  const { t } = useLanguage();
   const [isLogging, setIsLogging] = useState(false);
   const [showCustomDialog, setShowCustomDialog] = useState(false);
   const [customFood, setCustomFood] = useState("");
@@ -119,7 +120,7 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
               ) : (
                 <Check className="h-4 w-4" />
               )}
-              I ate this
+              {t("iAteThis")}
             </Button>
             <Button
               size="sm"
@@ -128,21 +129,20 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
               onClick={() => setShowCustomDialog(true)}
             >
               <Edit3 className="h-4 w-4" />
-              Ate something else
+              {t("ateSomethingElse")}
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Custom Food Dialog */}
       <Dialog open={showCustomDialog} onOpenChange={setShowCustomDialog}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Log What You Actually Ate</DialogTitle>
+            <DialogTitle>{t("logWhatYouAte")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <p className="text-sm text-muted-foreground">
-              Describe what you ate and our AI will analyze the nutritional content.
+              {t("describeFood")}
             </p>
             <div className="space-y-2">
               <Textarea
@@ -164,7 +164,7 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
                 onClick={() => setShowCustomDialog(false)}
                 disabled={isAnalyzing}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button
                 className="flex-1 gap-2"
@@ -174,10 +174,10 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
                 {isAnalyzing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Analyzing...
+                    {t("analyzing")}
                   </>
                 ) : (
-                  "Analyze & Log"
+                  t("analyzeAndLog")
                 )}
               </Button>
             </div>
