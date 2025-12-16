@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Activity, Utensils, TrendingUp, Brain } from "lucide-react";
 import logo from "@/assets/logo.png";
@@ -84,7 +84,16 @@ export default function Index() {
 
       {/* Footer */}
       <footer className="py-4 text-center text-sm text-muted-foreground">
-        <p>By continuing, you agree to our Terms & Privacy Policy</p>
+        <p>
+          By continuing, you agree to our{" "}
+          <Link to="/terms" className="text-primary hover:underline">
+            Terms of Service
+          </Link>{" "}
+          &{" "}
+          <Link to="/privacy" className="text-primary hover:underline">
+            Privacy Policy
+          </Link>
+        </p>
       </footer>
     </div>
   );
