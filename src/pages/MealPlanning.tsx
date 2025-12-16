@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { generateMealPlan, MealItem, getDailyNutritionStats } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { MealTrackingCard } from "@/components/meal-planning/MealTrackingCard";
+import { useMealPlanStorage } from "@/hooks/use-meal-plan-storage";
 
 export default function MealPlanning() {
   const [activeTab, setActiveTab] = useState("breakfast");
@@ -17,12 +18,32 @@ export default function MealPlanning() {
   const queryClient = useQueryClient();
   const today = new Date().toISOString().split('T')[0];
 
-  // Fetch AI-generated meal plan
-  const { data: mealPlan, isLoading, error, refetch } = useQuery({
+  const {
+    storedPlan,
+    saveMealPlan,
+    completeMeal,
+    isMealCompleted,
+    getCustomMeal,
+    clearMealPlan,
+  } = useMealPlanStorage();
+
+  // Fetch AI-generated meal plan only if we don't have a stored plan
+  const { data: fetchedMealPlan, isLoading, error, refetch } = useQuery({
     queryKey: ["meal-plan", today],
     queryFn: () => generateMealPlan("all", today),
-    staleTime: 1000 * 60 * 30, // Cache for 30 minutes
+    enabled: !storedPlan, // Only fetch if no stored plan
+    staleTime: Infinity, // Never refetch automatically
   });
+
+  // Use stored plan if available, otherwise use fetched plan
+  const mealPlan = storedPlan || fetchedMealPlan;
+
+  // Save new meal plan to storage when fetched
+  useEffect(() => {
+    if (fetchedMealPlan && !storedPlan) {
+      saveMealPlan(fetchedMealPlan);
+    }
+  }, [fetchedMealPlan, storedPlan, saveMealPlan]);
 
   // Fetch actual nutrition stats for today
   const { data: nutritionStats } = useQuery({
@@ -31,17 +52,24 @@ export default function MealPlanning() {
   });
 
   const regenerateMutation = useMutation({
-    mutationFn: () => generateMealPlan("all", today),
+    mutationFn: async () => {
+      // Clear stored plan first
+      clearMealPlan();
+      // Generate new plan
+      return generateMealPlan("all", today);
+    },
     onSuccess: (data) => {
+      // Save the new plan
+      saveMealPlan(data);
       queryClient.setQueryData(["meal-plan", today], data);
       toast({
-        title: "Meal plan regenerated!",
-        description: "Your new personalized meal plan is ready.",
+        title: t("mealPlanRegenerated") || "Meal plan regenerated!",
+        description: t("newMealPlanReady") || "Your new personalized meal plan is ready.",
       });
     },
     onError: (error) => {
       toast({
-        title: "Failed to regenerate",
+        title: t("failedToRegenerate") || "Failed to regenerate",
         description: error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       });
@@ -56,6 +84,17 @@ export default function MealPlanning() {
   const handleMealLogged = () => {
     // Refresh nutrition stats when a meal is logged
     queryClient.invalidateQueries({ queryKey: ["nutrition-stats", today] });
+  };
+
+  const handleMealCompleted = (mealType: string, mealIndex: number, customMeal?: {
+    name: string;
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    servingSize?: string;
+  }) => {
+    completeMeal(mealType, mealIndex, customMeal);
   };
 
   const tabIcons = {
@@ -84,6 +123,28 @@ export default function MealPlanning() {
     fat: 0,
   };
 
+  // Calculate completion stats
+  const getTotalMeals = () => {
+    let total = 0;
+    ["breakfast", "lunch", "dinner", "snacks"].forEach(type => {
+      total += getMealItems(type).length;
+    });
+    return total;
+  };
+
+  const getCompletedMeals = () => {
+    let completed = 0;
+    ["breakfast", "lunch", "dinner", "snacks"].forEach(type => {
+      getMealItems(type).forEach((_, index) => {
+        if (isMealCompleted(type, index)) completed++;
+      });
+    });
+    return completed;
+  };
+
+  const totalMeals = getTotalMeals();
+  const completedMeals = getCompletedMeals();
+
   return (
     <PageLayout title={t("mealPlanning")}>
       <div className="space-y-4">
@@ -99,9 +160,12 @@ export default function MealPlanning() {
                 </p>
               </div>
             </div>
-            <Button variant="ghost" size="icon">
-              <Calendar className="h-5 w-5" />
-            </Button>
+            {totalMeals > 0 && (
+              <div className="text-right">
+                <p className="text-sm font-medium text-primary">{completedMeals}/{totalMeals}</p>
+                <p className="text-xs text-muted-foreground">{t("completed") || "Completed"}</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -140,22 +204,22 @@ export default function MealPlanning() {
         </Card>
 
         {/* Loading State */}
-        {isLoading && (
+        {isLoading && !storedPlan && (
           <Card className="border-border/50">
             <CardContent className="p-8 flex flex-col items-center justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-              <p className="text-muted-foreground">Generating your personalized meal plan...</p>
+              <p className="text-muted-foreground">{t("generatingMealPlan") || "Generating your personalized meal plan..."}</p>
             </CardContent>
           </Card>
         )}
 
         {/* Error State */}
-        {error && (
+        {error && !storedPlan && (
           <Card className="border-destructive/50 bg-destructive/5">
             <CardContent className="p-4 text-center">
-              <p className="text-destructive mb-2">Failed to generate meal plan</p>
+              <p className="text-destructive mb-2">{t("failedToGenerateMealPlan") || "Failed to generate meal plan"}</p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
-                Try Again
+                {t("tryAgain") || "Try Again"}
               </Button>
             </CardContent>
           </Card>
@@ -190,7 +254,11 @@ export default function MealPlanning() {
                     key={index} 
                     meal={meal}
                     mealType={getMealType(mealType)}
+                    mealIndex={index}
+                    isCompleted={isMealCompleted(mealType, index)}
+                    customMeal={getCustomMeal(mealType, index)}
                     onMealLogged={handleMealLogged}
+                    onMealCompleted={(customMeal) => handleMealCompleted(mealType, index, customMeal)}
                   />
                 ))}
                 {getMealItems(mealType).length === 0 && (
