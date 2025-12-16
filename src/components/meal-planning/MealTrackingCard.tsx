@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check, Edit3, Loader2 } from "lucide-react";
+import { Check, Edit3, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { logMeal, analyzeFood, MealItem } from "@/lib/api";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -18,13 +18,34 @@ const customFoodSchema = z.object({
   description: z.string().trim().min(3, "Please describe what you ate").max(500, "Description too long"),
 });
 
+interface CustomMealData {
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  servingSize?: string;
+}
+
 interface MealTrackingCardProps {
   meal: MealItem;
   mealType: "breakfast" | "lunch" | "dinner" | "snack";
+  mealIndex: number;
+  isCompleted: boolean;
+  customMeal?: CustomMealData;
   onMealLogged?: () => void;
+  onMealCompleted?: (customMeal?: CustomMealData) => void;
 }
 
-export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingCardProps) {
+export function MealTrackingCard({ 
+  meal, 
+  mealType, 
+  mealIndex,
+  isCompleted,
+  customMeal,
+  onMealLogged, 
+  onMealCompleted 
+}: MealTrackingCardProps) {
   const { t } = useLanguage();
   const [isLogging, setIsLogging] = useState(false);
   const [showCustomDialog, setShowCustomDialog] = useState(false);
@@ -32,7 +53,20 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState("");
 
+  // Display the custom meal if it was logged, otherwise show the planned meal
+  const displayMeal = customMeal ? {
+    name: customMeal.name,
+    calories: customMeal.calories,
+    protein: customMeal.protein,
+    carbs: customMeal.carbs,
+    fat: customMeal.fat,
+    description: customMeal.servingSize || "Custom meal",
+    prepTime: undefined,
+  } : meal;
+
   const handleMarkAsEaten = async () => {
+    if (isCompleted) return;
+    
     setIsLogging(true);
     try {
       await logMeal({
@@ -45,6 +79,7 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
       });
       toast.success(`${meal.name} logged!`);
       onMealLogged?.();
+      onMealCompleted?.(); // Mark as completed without custom meal
     } catch (err) {
       toast.error("Failed to log meal");
     } finally {
@@ -53,6 +88,8 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
   };
 
   const handleLogCustomFood = async () => {
+    if (isCompleted) return;
+    
     setError("");
     const validation = customFoodSchema.safeParse({ description: customFood });
     
@@ -78,6 +115,17 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
       });
 
       toast.success(`Logged: ${analysis.name} (${analysis.calories} cal)`);
+      
+      // Mark as completed with custom meal data
+      onMealCompleted?.({
+        name: analysis.name,
+        calories: analysis.calories,
+        protein: analysis.protein,
+        carbs: analysis.carbs,
+        fat: analysis.fat,
+        servingSize: analysis.servingSize,
+      });
+      
       setCustomFood("");
       setShowCustomDialog(false);
       onMealLogged?.();
@@ -90,48 +138,66 @@ export function MealTrackingCard({ meal, mealType, onMealLogged }: MealTrackingC
 
   return (
     <>
-      <Card className="border-border/50">
+      <Card className={`border-border/50 ${isCompleted ? 'bg-primary/5 border-primary/30' : ''}`}>
         <CardContent className="p-4">
           <div className="flex justify-between items-start mb-1">
-            <h4 className="font-medium text-foreground">{meal.name}</h4>
-            {meal.prepTime && (
-              <span className="text-xs text-muted-foreground">{meal.prepTime}</span>
+            <div className="flex items-center gap-2">
+              {isCompleted && (
+                <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0" />
+              )}
+              <h4 className={`font-medium ${isCompleted ? 'text-primary' : 'text-foreground'}`}>
+                {displayMeal.name}
+              </h4>
+            </div>
+            {displayMeal.prepTime && (
+              <span className="text-xs text-muted-foreground">{displayMeal.prepTime}</span>
             )}
           </div>
-          <p className="text-sm text-muted-foreground mb-3">{meal.description}</p>
+          <p className="text-sm text-muted-foreground mb-3">
+            {customMeal ? `Custom: ${displayMeal.description}` : displayMeal.description}
+          </p>
           <div className="flex gap-3 text-xs mb-4">
-            <span className="text-primary font-medium">{meal.calories} cal</span>
-            <span className="text-muted-foreground">P: {meal.protein}g</span>
-            <span className="text-muted-foreground">C: {meal.carbs}g</span>
-            <span className="text-muted-foreground">F: {meal.fat}g</span>
+            <span className="text-primary font-medium">{displayMeal.calories} cal</span>
+            <span className="text-muted-foreground">P: {displayMeal.protein}g</span>
+            <span className="text-muted-foreground">C: {displayMeal.carbs}g</span>
+            <span className="text-muted-foreground">F: {displayMeal.fat}g</span>
           </div>
           
-          {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="default"
-              className="flex-1 gap-2"
-              onClick={handleMarkAsEaten}
-              disabled={isLogging}
-            >
-              {isLogging ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
+          {/* Action Buttons - only show if not completed */}
+          {!isCompleted ? (
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="default"
+                className="flex-1 gap-2"
+                onClick={handleMarkAsEaten}
+                disabled={isLogging}
+              >
+                {isLogging ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+                {t("iAteThis")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1 gap-2"
+                onClick={() => setShowCustomDialog(true)}
+              >
+                <Edit3 className="h-4 w-4" />
+                {t("ateSomethingElse")}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center py-2">
+              <span className="text-sm text-primary font-medium flex items-center gap-2">
                 <Check className="h-4 w-4" />
-              )}
-              {t("iAteThis")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1 gap-2"
-              onClick={() => setShowCustomDialog(true)}
-            >
-              <Edit3 className="h-4 w-4" />
-              {t("ateSomethingElse")}
-            </Button>
-          </div>
+                {t("completed") || "Completed"}
+              </span>
+            </div>
+          )}
         </CardContent>
       </Card>
 

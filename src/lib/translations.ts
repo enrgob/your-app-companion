@@ -104,6 +104,12 @@ export const translations = {
     analyzing: "Analyzing...",
     noMealsPlanned: "No meals planned",
     tips: "Tips",
+    completed: "Completed",
+    mealPlanRegenerated: "Meal plan regenerated!",
+    newMealPlanReady: "Your new personalized meal plan is ready.",
+    failedToRegenerate: "Failed to regenerate",
+    generatingMealPlan: "Generating your personalized meal plan...",
+    failedToGenerateMealPlan: "Failed to generate meal plan",
     
     // Food Scanner
     foodScanner: "Food Scanner",
@@ -223,7 +229,7 @@ export const translations = {
     failedToLogWorkout: "Failed to log workout",
     sets: "sets",
     rest: "Rest",
-    completed: "completed",
+    
     
     // Auth
     login: "Login",
@@ -343,6 +349,12 @@ export const translations = {
     analyzing: "विश्लेषण हो रहा है...",
     noMealsPlanned: "कोई भोजन योजित नहीं",
     tips: "सुझाव",
+    completed: "पूर्ण",
+    mealPlanRegenerated: "भोजन योजना पुनर्जनित!",
+    newMealPlanReady: "आपकी नई व्यक्तिगत भोजन योजना तैयार है।",
+    failedToRegenerate: "पुनर्जनित करने में विफल",
+    generatingMealPlan: "आपकी व्यक्तिगत भोजन योजना बना रहे हैं...",
+    failedToGenerateMealPlan: "भोजन योजना बनाने में विफल",
     
     // Food Scanner
     foodScanner: "फूड स्कैनर",
@@ -462,7 +474,6 @@ export const translations = {
     failedToLogWorkout: "व्यायाम लॉग करने में विफल",
     sets: "सेट",
     rest: "आराम",
-    completed: "पूर्ण",
     
     // Auth
     login: "लॉगिन",
@@ -582,6 +593,12 @@ export const translations = {
     analyzing: "Analizando...",
     noMealsPlanned: "No hay comidas planificadas",
     tips: "Consejos",
+    completed: "Completado",
+    mealPlanRegenerated: "¡Plan de comidas regenerado!",
+    newMealPlanReady: "Tu nuevo plan de comidas personalizado está listo.",
+    failedToRegenerate: "Error al regenerar",
+    generatingMealPlan: "Generando tu plan de comidas personalizado...",
+    failedToGenerateMealPlan: "Error al generar el plan de comidas",
     
     // Food Scanner
     foodScanner: "Escáner de alimentos",
@@ -701,7 +718,7 @@ export const translations = {
     failedToLogWorkout: "Error al registrar entrenamiento",
     sets: "series",
     rest: "Descanso",
-    completed: "completados",
+    
     
     // Auth
     login: "Iniciar sesión",
@@ -821,6 +838,12 @@ export const translations = {
     analyzing: "Analyse en cours...",
     noMealsPlanned: "Aucun repas planifié",
     tips: "Conseils",
+    completed: "Terminé",
+    mealPlanRegenerated: "Plan de repas régénéré!",
+    newMealPlanReady: "Votre nouveau plan de repas personnalisé est prêt.",
+    failedToRegenerate: "Échec de la régénération",
+    generatingMealPlan: "Génération de votre plan de repas personnalisé...",
+    failedToGenerateMealPlan: "Échec de la génération du plan de repas",
     
     // Food Scanner
     foodScanner: "Scanner alimentaire",
@@ -940,7 +963,7 @@ export const translations = {
     failedToLogWorkout: "Échec de l'enregistrement de l'entraînement",
     sets: "séries",
     rest: "Repos",
-    completed: "terminés",
+    
     
     // Auth
     login: "Connexion",
@@ -1060,6 +1083,12 @@ export const translations = {
     analyzing: "Analysiere...",
     noMealsPlanned: "Keine Mahlzeiten geplant",
     tips: "Tipps",
+    completed: "Abgeschlossen",
+    mealPlanRegenerated: "Essensplan neu generiert!",
+    newMealPlanReady: "Dein neuer personalisierter Essensplan ist fertig.",
+    failedToRegenerate: "Neugenerierung fehlgeschlagen",
+    generatingMealPlan: "Erstelle deinen personalisierten Essensplan...",
+    failedToGenerateMealPlan: "Essensplan konnte nicht erstellt werden",
     
     // Food Scanner
     foodScanner: "Lebensmittel-Scanner",
@@ -1179,7 +1208,7 @@ export const translations = {
     failedToLogWorkout: "Training-Protokollierung fehlgeschlagen",
     sets: "Sätze",
     rest: "Pause",
-    completed: "abgeschlossen",
+    
     
     // Auth
     login: "Anmelden",
