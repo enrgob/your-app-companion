@@ -27,10 +27,29 @@ const weightLogSchema = z.object({
   logged_at: z.string().datetime().optional(),
 });
 
+// Profile update schema - validates all profile fields strictly
+const profileUpdateSchema = z.object({
+  full_name: z.string().trim().max(200, "Name too long").optional(),
+  date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format").optional(),
+  gender: z.enum(["male", "female", "other", "prefer_not_to_say"]).optional(),
+  height_cm: z.number().min(50, "Height too low").max(300, "Height too high").optional(),
+  current_weight_kg: z.number().min(20, "Weight too low").max(500, "Weight too high").optional(),
+  target_weight_kg: z.number().min(20, "Weight too low").max(500, "Weight too high").optional(),
+  activity_level: z.enum(["sedentary", "lightly_active", "moderately_active", "very_active", "extremely_active"]).optional(),
+  profession: z.string().trim().max(100, "Profession too long").optional(),
+  working_hours_per_day: z.number().min(0).max(24).optional(),
+  monthly_food_budget: z.number().min(0).max(100000).optional(),
+  currency: z.string().max(10).optional(),
+  diet_preferences: z.array(z.string().max(50)).max(20).optional(),
+  avatar_url: z.string().url().max(500).optional(),
+  onboarding_completed: z.boolean().optional(),
+}).strict(); // Prevent extra fields
+
 // Types for API responses
 export type MealLogInput = z.infer<typeof mealLogSchema>;
 export type WorkoutLogInput = z.infer<typeof workoutLogSchema>;
 export type WeightLogInput = z.infer<typeof weightLogSchema>;
+export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
 
 // ============ Meal Logs API ============
 
@@ -88,10 +107,20 @@ export async function getMealLogs(date?: string) {
 }
 
 export async function deleteMealLog(id: string) {
-  const { error } = await supabase
+  // Validate ID format
+  if (!id || typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Invalid meal log ID");
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("User not authenticated");
+
+  // Delete with explicit user_id check for defense-in-depth
+  const { error, count } = await supabase
     .from("meal_logs")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id);
 
   if (error) throw error;
 }
@@ -198,13 +227,16 @@ export async function getProfile() {
   return data;
 }
 
-export async function updateProfile(updates: Record<string, unknown>) {
+export async function updateProfile(updates: ProfileUpdateInput) {
+  // Validate input strictly
+  const validated = profileUpdateSchema.parse(updates);
+  
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
   const { data, error } = await supabase
     .from("profiles")
-    .update(updates)
+    .update(validated)
     .eq("user_id", user.id)
     .select()
     .single();
@@ -219,7 +251,23 @@ export async function uploadAvatar(file: File) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
-  const fileExt = file.name.split(".").pop();
+  // Validate file type
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Invalid file type. Please upload a JPEG, PNG, GIF, or WebP image.");
+  }
+
+  // Validate file size (max 5MB)
+  const maxSize = 5 * 1024 * 1024;
+  if (file.size > maxSize) {
+    throw new Error("File too large. Maximum size is 5MB.");
+  }
+
+  const fileExt = file.name.split(".").pop()?.toLowerCase();
+  if (!fileExt || !['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(fileExt)) {
+    throw new Error("Invalid file extension");
+  }
+  
   const fileName = `${user.id}/avatar.${fileExt}`;
 
   const { error: uploadError } = await supabase.storage
@@ -228,14 +276,19 @@ export async function uploadAvatar(file: File) {
 
   if (uploadError) throw uploadError;
 
-  const { data: { publicUrl } } = supabase.storage
+  // Get signed URL for private bucket
+  const { data: signedUrlData, error: signedUrlError } = await supabase.storage
     .from("avatars")
-    .getPublicUrl(fileName);
+    .createSignedUrl(fileName, 60 * 60 * 24 * 365); // 1 year expiry
+
+  if (signedUrlError) throw signedUrlError;
+
+  const avatarUrl = signedUrlData.signedUrl;
 
   // Update profile with avatar URL
-  await updateProfile({ avatar_url: publicUrl });
+  await updateProfile({ avatar_url: avatarUrl });
 
-  return publicUrl;
+  return avatarUrl;
 }
 
 // ============ User Stats (Edge Function) ============
@@ -260,8 +313,13 @@ export async function getDailyNutritionStats(date: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
+  // Validate date format
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("Invalid date format");
+  }
+
   const { data, error } = await supabase
-    .rpc("get_daily_nutrition_stats", { p_user_id: user.id, p_date: date });
+    .rpc("get_daily_nutrition_stats", { p_date: date });
 
   if (error) throw error;
   return data?.[0] || { total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, meal_count: 0 };
@@ -274,7 +332,7 @@ export async function getWeeklyProgress() {
   if (!user) throw new Error("User not authenticated");
 
   const { data, error } = await supabase
-    .rpc("get_weekly_progress", { p_user_id: user.id });
+    .rpc("get_weekly_progress", {});
 
   if (error) throw error;
   return data || [];
@@ -357,8 +415,14 @@ export interface WorkoutExercise {
 }
 
 export async function analyzeFood(foodName?: string, imageBase64?: string): Promise<FoodAnalysisResult> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("User not authenticated");
+
   const { data, error } = await supabase.functions.invoke("analyze-food", {
     body: { foodName, imageBase64 },
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
   });
 
   if (error) throw error;
@@ -367,6 +431,9 @@ export async function analyzeFood(foodName?: string, imageBase64?: string): Prom
 }
 
 export async function generateMealPlan(mealType?: string, date?: string): Promise<MealPlan> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("User not authenticated");
+
   const profile = await getProfile();
   
   const { data, error } = await supabase.functions.invoke("generate-meal-plan", {
@@ -382,6 +449,9 @@ export async function generateMealPlan(mealType?: string, date?: string): Promis
       mealType: mealType || 'all',
       date,
     },
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
   });
 
   if (error) throw error;
@@ -394,6 +464,9 @@ export async function generateWorkout(
   duration?: number,
   equipment?: string[]
 ): Promise<WorkoutPlan> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("User not authenticated");
+
   const profile = await getProfile();
   
   // Calculate age from date_of_birth
@@ -416,6 +489,9 @@ export async function generateWorkout(
       workoutType: workoutType || 'full-body',
       duration: duration || 30,
       equipment,
+    },
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
     },
   });
 

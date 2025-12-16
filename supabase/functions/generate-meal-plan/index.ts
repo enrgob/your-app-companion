@@ -29,26 +29,59 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+      console.error('LOVABLE_API_KEY is not configured');
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    console.log('Generating meal plan for profile:', profile);
+    // Validate profile input
+    if (!profile || typeof profile !== 'object') {
+      return new Response(JSON.stringify({ error: 'Invalid request.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    const weightGoal = profile.targetWeight && profile.currentWeight
-      ? profile.targetWeight < profile.currentWeight ? 'weight loss' : 
-        profile.targetWeight > profile.currentWeight ? 'muscle gain' : 'maintenance'
+    // Sanitize profile data - only allow expected fields with reasonable limits
+    const sanitizedProfile: UserProfile = {};
+    if (profile.currentWeight && typeof profile.currentWeight === 'number' && profile.currentWeight > 0 && profile.currentWeight < 1000) {
+      sanitizedProfile.currentWeight = profile.currentWeight;
+    }
+    if (profile.targetWeight && typeof profile.targetWeight === 'number' && profile.targetWeight > 0 && profile.targetWeight < 1000) {
+      sanitizedProfile.targetWeight = profile.targetWeight;
+    }
+    if (profile.activityLevel && typeof profile.activityLevel === 'string' && profile.activityLevel.length < 50) {
+      sanitizedProfile.activityLevel = profile.activityLevel;
+    }
+    if (profile.dietPreferences && Array.isArray(profile.dietPreferences)) {
+      sanitizedProfile.dietPreferences = profile.dietPreferences.slice(0, 20).filter(p => typeof p === 'string' && p.length < 100);
+    }
+    if (profile.budget && typeof profile.budget === 'number' && profile.budget > 0 && profile.budget < 1000000) {
+      sanitizedProfile.budget = profile.budget;
+    }
+    if (profile.currency && typeof profile.currency === 'string' && profile.currency.length < 10) {
+      sanitizedProfile.currency = profile.currency;
+    }
+
+    console.log('Generating meal plan request received');
+
+    const weightGoal = sanitizedProfile.targetWeight && sanitizedProfile.currentWeight
+      ? sanitizedProfile.targetWeight < sanitizedProfile.currentWeight ? 'weight loss' : 
+        sanitizedProfile.targetWeight > sanitizedProfile.currentWeight ? 'muscle gain' : 'maintenance'
       : 'maintenance';
 
-    const dietaryRestrictions = profile.dietPreferences?.join(', ') || 'none';
-    const budgetInfo = profile.budget ? `Budget: ${profile.currency || '$'}${profile.budget}/month for food` : '';
+    const dietaryRestrictions = sanitizedProfile.dietPreferences?.join(', ') || 'none';
+    const budgetInfo = sanitizedProfile.budget ? `Budget: ${sanitizedProfile.currency || '$'}${sanitizedProfile.budget}/month for food` : '';
 
     const systemPrompt = `You are a professional nutritionist AI creating personalized meal plans.
 
 User Profile:
-- Current weight: ${profile.currentWeight || 'unknown'} kg
-- Target weight: ${profile.targetWeight || 'unknown'} kg
+- Current weight: ${sanitizedProfile.currentWeight || 'unknown'} kg
+- Target weight: ${sanitizedProfile.targetWeight || 'unknown'} kg
 - Goal: ${weightGoal}
-- Activity level: ${profile.activityLevel || 'moderate'}
+- Activity level: ${sanitizedProfile.activityLevel || 'moderate'}
 - Dietary preferences/restrictions: ${dietaryRestrictions}
 ${budgetInfo}
 
@@ -81,9 +114,10 @@ Always respond with a JSON object in this exact format:
   "tips": ["tip1", "tip2"]
 }`;
 
-    const userPrompt = mealType === 'all' || !mealType
-      ? `Generate a complete daily meal plan for ${date || 'today'}.`
-      : `Generate a ${mealType} suggestion for ${date || 'today'}.`;
+    const sanitizedMealType = ['breakfast', 'lunch', 'dinner', 'snack', 'all'].includes(mealType || '') ? mealType : 'all';
+    const userPrompt = sanitizedMealType === 'all' || !sanitizedMealType
+      ? `Generate a complete daily meal plan for today.`
+      : `Generate a ${sanitizedMealType} suggestion for today.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -105,24 +139,27 @@ Always respond with a JSON object in this exact format:
       console.error('AI gateway error:', response.status, errorText);
       
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
+        return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {
           status: 429,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'AI credits exhausted. Please add credits to continue.' }), {
+        return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
           status: 402,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      throw new Error(`AI gateway error: ${response.status}`);
+      return new Response(JSON.stringify({ error: 'Unable to generate meal plan. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
     
-    console.log('AI meal plan response received');
+    console.log('AI meal plan response received successfully');
 
     // Parse the JSON from the response
     let mealPlan;
@@ -131,7 +168,10 @@ Always respond with a JSON object in this exact format:
       mealPlan = JSON.parse(jsonMatch[1].trim());
     } catch (parseError) {
       console.error('Failed to parse meal plan:', parseError);
-      throw new Error('Failed to parse meal plan from AI response');
+      return new Response(JSON.stringify({ error: 'Unable to process meal plan. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     return new Response(JSON.stringify(mealPlan), {
@@ -139,8 +179,7 @@ Always respond with a JSON object in this exact format:
     });
   } catch (error) {
     console.error('Error in generate-meal-plan:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    return new Response(JSON.stringify({ error: 'Unable to process request. Please try again.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

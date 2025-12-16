@@ -15,10 +15,38 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+      console.error('LOVABLE_API_KEY is not configured');
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    console.log('Analyzing food:', foodName || 'from image');
+    // Validate input
+    if (!foodName && !imageBase64) {
+      return new Response(JSON.stringify({ error: 'Please provide food name or image.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Validate foodName if provided
+    if (foodName && (typeof foodName !== 'string' || foodName.length > 500)) {
+      return new Response(JSON.stringify({ error: 'Invalid food name.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Validate imageBase64 if provided
+    if (imageBase64 && (typeof imageBase64 !== 'string' || imageBase64.length > 10000000)) {
+      return new Response(JSON.stringify({ error: 'Image too large or invalid.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    console.log('Analyzing food request received');
 
     const messages: any[] = [
       {
@@ -65,8 +93,6 @@ Be accurate and use standard nutritional databases as reference. If analyzing an
         role: 'user',
         content: `Provide detailed nutritional information for: ${foodName}. Use standard serving sizes and provide accurate data in the JSON format specified.`
       });
-    } else {
-      throw new Error('Either foodName or imageBase64 must be provided');
     }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -86,24 +112,27 @@ Be accurate and use standard nutritional databases as reference. If analyzing an
       console.error('AI gateway error:', response.status, errorText);
       
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
+        return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {
           status: 429,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'AI credits exhausted. Please add credits to continue.' }), {
+        return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
           status: 402,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      throw new Error(`AI gateway error: ${response.status}`);
+      return new Response(JSON.stringify({ error: 'Unable to analyze food. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
     
-    console.log('AI response:', content);
+    console.log('AI response received successfully');
 
     // Parse the JSON from the response
     let nutritionData;
@@ -113,7 +142,10 @@ Be accurate and use standard nutritional databases as reference. If analyzing an
       nutritionData = JSON.parse(jsonMatch[1].trim());
     } catch (parseError) {
       console.error('Failed to parse nutrition data:', parseError);
-      throw new Error('Failed to parse nutrition data from AI response');
+      return new Response(JSON.stringify({ error: 'Unable to process food analysis. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     return new Response(JSON.stringify(nutritionData), {
@@ -121,8 +153,7 @@ Be accurate and use standard nutritional databases as reference. If analyzing an
     });
   } catch (error) {
     console.error('Error in analyze-food:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    return new Response(JSON.stringify({ error: 'Unable to process request. Please try again.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

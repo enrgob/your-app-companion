@@ -22,7 +22,7 @@ serve(async (req) => {
     if (!authHeader) {
       console.error("No authorization header provided");
       return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
+        JSON.stringify({ error: "Authentication required." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -34,12 +34,12 @@ serve(async (req) => {
     if (userError || !user) {
       console.error("User verification failed:", userError?.message);
       return new Response(
-        JSON.stringify({ error: "Invalid token" }),
+        JSON.stringify({ error: "Authentication required." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log(`Fetching stats for user: ${user.id}`);
+    console.log(`Fetching stats for authenticated user`);
 
     // Fetch user profile
     const { data: profile, error: profileError } = await supabase
@@ -52,21 +52,21 @@ serve(async (req) => {
       console.error("Error fetching profile:", profileError.message);
     }
 
-    // Get today's nutrition stats
+    // Get today's nutrition stats using the secured RPC
     const today = new Date().toISOString().split("T")[0];
     const { data: todayNutrition } = await supabase
-      .rpc("get_daily_nutrition_stats", { p_user_id: user.id, p_date: today });
+      .rpc("get_daily_nutrition_stats", { p_date: today });
 
-    // Get weekly progress
+    // Get weekly progress using the secured RPC
     const { data: weeklyProgress } = await supabase
-      .rpc("get_weekly_progress", { p_user_id: user.id });
+      .rpc("get_weekly_progress", {});
 
     // Get total workout count this month
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
     
-    const { data: workouts, count: workoutCount } = await supabase
+    const { count: workoutCount } = await supabase
       .from("workout_logs")
       .select("*", { count: "exact", head: true })
       .eq("user_id", user.id)
@@ -125,10 +125,9 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error in user-stats function:", errorMessage);
+    console.error("Error in user-stats function:", error);
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: "Unable to fetch stats. Please try again." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

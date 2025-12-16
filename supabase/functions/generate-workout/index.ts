@@ -29,29 +29,65 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     
     if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+      console.error('LOVABLE_API_KEY is not configured');
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
+        status: 503,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
-    console.log('Generating workout for profile:', profile, 'type:', workoutType);
+    // Validate profile input
+    if (!profile || typeof profile !== 'object') {
+      return new Response(JSON.stringify({ error: 'Invalid request.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
-    const fitnessGoal = profile.targetWeight && profile.currentWeight
-      ? profile.targetWeight < profile.currentWeight ? 'fat loss and toning' : 
-        profile.targetWeight > profile.currentWeight ? 'muscle building' : 'maintaining fitness'
+    // Sanitize profile data
+    const sanitizedProfile: UserProfile = {};
+    if (profile.currentWeight && typeof profile.currentWeight === 'number' && profile.currentWeight > 0 && profile.currentWeight < 1000) {
+      sanitizedProfile.currentWeight = profile.currentWeight;
+    }
+    if (profile.targetWeight && typeof profile.targetWeight === 'number' && profile.targetWeight > 0 && profile.targetWeight < 1000) {
+      sanitizedProfile.targetWeight = profile.targetWeight;
+    }
+    if (profile.activityLevel && typeof profile.activityLevel === 'string' && profile.activityLevel.length < 50) {
+      sanitizedProfile.activityLevel = profile.activityLevel;
+    }
+    if (profile.age && typeof profile.age === 'number' && profile.age > 0 && profile.age < 150) {
+      sanitizedProfile.age = profile.age;
+    }
+    if (profile.gender && typeof profile.gender === 'string' && profile.gender.length < 30) {
+      sanitizedProfile.gender = profile.gender;
+    }
+
+    // Sanitize other inputs
+    const validWorkoutTypes = ['strength', 'cardio', 'flexibility', 'hiit', 'full-body'];
+    const sanitizedWorkoutType = validWorkoutTypes.includes(workoutType || '') ? workoutType : 'full-body';
+    const sanitizedDuration = typeof duration === 'number' && duration > 0 && duration <= 180 ? duration : 30;
+    const sanitizedEquipment = Array.isArray(equipment) ? equipment.slice(0, 20).filter(e => typeof e === 'string' && e.length < 50) : [];
+
+    console.log('Generating workout request received');
+
+    const fitnessGoal = sanitizedProfile.targetWeight && sanitizedProfile.currentWeight
+      ? sanitizedProfile.targetWeight < sanitizedProfile.currentWeight ? 'fat loss and toning' : 
+        sanitizedProfile.targetWeight > sanitizedProfile.currentWeight ? 'muscle building' : 'maintaining fitness'
       : 'general fitness';
 
-    const equipmentList = equipment?.length ? equipment.join(', ') : 'no equipment (bodyweight only)';
+    const equipmentList = sanitizedEquipment.length ? sanitizedEquipment.join(', ') : 'no equipment (bodyweight only)';
 
     const systemPrompt = `You are a professional fitness trainer AI creating personalized workout plans.
 
 User Profile:
-- Age: ${profile.age || 'adult'}
-- Gender: ${profile.gender || 'not specified'}
-- Current weight: ${profile.currentWeight || 'unknown'} kg
-- Target weight: ${profile.targetWeight || 'unknown'} kg
+- Age: ${sanitizedProfile.age || 'adult'}
+- Gender: ${sanitizedProfile.gender || 'not specified'}
+- Current weight: ${sanitizedProfile.currentWeight || 'unknown'} kg
+- Target weight: ${sanitizedProfile.targetWeight || 'unknown'} kg
 - Fitness goal: ${fitnessGoal}
-- Activity level: ${profile.activityLevel || 'moderate'}
+- Activity level: ${sanitizedProfile.activityLevel || 'moderate'}
 - Available equipment: ${equipmentList}
-- Requested duration: ${duration || 30} minutes
+- Requested duration: ${sanitizedDuration} minutes
 
 Create safe, effective workouts appropriate for the user's fitness level.
 
@@ -99,7 +135,7 @@ Always respond with a JSON object in this exact format:
   "tips": ["safety tip 1", "performance tip 2"]
 }`;
 
-    const userPrompt = `Generate a ${workoutType || 'full-body'} workout for ${duration || 30} minutes.`;
+    const userPrompt = `Generate a ${sanitizedWorkoutType} workout for ${sanitizedDuration} minutes.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -121,24 +157,27 @@ Always respond with a JSON object in this exact format:
       console.error('AI gateway error:', response.status, errorText);
       
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
+        return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {
           status: 429,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'AI credits exhausted. Please add credits to continue.' }), {
+        return new Response(JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }), {
           status: 402,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      throw new Error(`AI gateway error: ${response.status}`);
+      return new Response(JSON.stringify({ error: 'Unable to generate workout. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content;
     
-    console.log('AI workout response received');
+    console.log('AI workout response received successfully');
 
     // Parse the JSON from the response
     let workout;
@@ -147,7 +186,10 @@ Always respond with a JSON object in this exact format:
       workout = JSON.parse(jsonMatch[1].trim());
     } catch (parseError) {
       console.error('Failed to parse workout:', parseError);
-      throw new Error('Failed to parse workout from AI response');
+      return new Response(JSON.stringify({ error: 'Unable to process workout. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     return new Response(JSON.stringify(workout), {
@@ -155,8 +197,7 @@ Always respond with a JSON object in this exact format:
     });
   } catch (error) {
     console.error('Error in generate-workout:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: errorMessage }), {
+    return new Response(JSON.stringify({ error: 'Unable to process request. Please try again.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
