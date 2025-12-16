@@ -7,36 +7,7 @@ import { Calendar, RefreshCw, Coffee, UtensilsCrossed, Moon, Apple, Loader2 } fr
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { generateMealPlan, MealItem, getDailyNutritionStats } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-
-interface MealCardProps {
-  title: string;
-  description: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  prepTime?: string;
-}
-
-function MealCard({ title, description, calories, protein, carbs, fat, prepTime }: MealCardProps) {
-  return (
-    <Card className="border-border/50">
-      <CardContent className="p-4">
-        <div className="flex justify-between items-start mb-1">
-          <h4 className="font-medium text-foreground">{title}</h4>
-          {prepTime && <span className="text-xs text-muted-foreground">{prepTime}</span>}
-        </div>
-        <p className="text-sm text-muted-foreground mb-3">{description}</p>
-        <div className="flex gap-3 text-xs">
-          <span className="text-primary font-medium">{calories} cal</span>
-          <span className="text-muted-foreground">P: {protein}g</span>
-          <span className="text-muted-foreground">C: {carbs}g</span>
-          <span className="text-muted-foreground">F: {fat}g</span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import { MealTrackingCard } from "@/components/meal-planning/MealTrackingCard";
 
 export default function MealPlanning() {
   const [activeTab, setActiveTab] = useState("breakfast");
@@ -74,6 +45,16 @@ export default function MealPlanning() {
       });
     },
   });
+
+  const getMealType = (tab: string): "breakfast" | "lunch" | "dinner" | "snack" => {
+    if (tab === "snacks") return "snack";
+    return tab as "breakfast" | "lunch" | "dinner";
+  };
+
+  const handleMealLogged = () => {
+    // Refresh nutrition stats when a meal is logged
+    queryClient.invalidateQueries({ queryKey: ["nutrition-stats", today] });
+  };
 
   const tabIcons = {
     breakfast: Coffee,
@@ -193,15 +174,11 @@ export default function MealPlanning() {
             {Object.keys(tabIcons).map((mealType) => (
               <TabsContent key={mealType} value={mealType} className="space-y-3 mt-4">
                 {getMealItems(mealType).map((meal, index) => (
-                  <MealCard 
+                  <MealTrackingCard 
                     key={index} 
-                    title={meal.name}
-                    description={meal.description}
-                    calories={meal.calories}
-                    protein={meal.protein}
-                    carbs={meal.carbs}
-                    fat={meal.fat}
-                    prepTime={meal.prepTime}
+                    meal={meal}
+                    mealType={getMealType(mealType)}
+                    onMealLogged={handleMealLogged}
                   />
                 ))}
                 {getMealItems(mealType).length === 0 && (
