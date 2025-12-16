@@ -3,7 +3,7 @@ import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, RefreshCw, ShoppingCart, Coffee, UtensilsCrossed, Moon, Apple, Loader2 } from "lucide-react";
+import { Calendar, RefreshCw, Coffee, UtensilsCrossed, Moon, Apple, Loader2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { generateMealPlan, MealItem, getDailyNutritionStats } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -226,26 +226,20 @@ export default function MealPlanning() {
           </Card>
         )}
 
-        {/* Action Buttons */}
-        <div className="grid grid-cols-2 gap-3">
-          <Button 
-            variant="outline" 
-            className="flex items-center gap-2"
-            onClick={() => regenerateMutation.mutate()}
-            disabled={regenerateMutation.isPending}
-          >
-            {regenerateMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            Regenerate
-          </Button>
-          <Button variant="outline" className="flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4" />
-            Shopping List
-          </Button>
-        </div>
+        {/* Action Button */}
+        <Button 
+          variant="outline" 
+          className="w-full flex items-center justify-center gap-2"
+          onClick={() => regenerateMutation.mutate()}
+          disabled={regenerateMutation.isPending}
+        >
+          {regenerateMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          Regenerate Plan
+        </Button>
       </div>
     </PageLayout>
   );
