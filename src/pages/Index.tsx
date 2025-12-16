@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Activity, Utensils, TrendingUp, Brain } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 const features = [
   {
@@ -33,12 +34,12 @@ export default function Index() {
       {/* Hero Section */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center">
         {/* Logo */}
-        <div className="w-20 h-20 rounded-2xl bg-primary flex items-center justify-center mb-6 shadow-lg animate-scale-in">
-          <span className="text-primary-foreground font-bold text-3xl">H</span>
+        <div className="w-20 h-20 rounded-2xl overflow-hidden mb-6 shadow-lg animate-scale-in">
+          <img src={logo} alt="EnrFit AI Logo" className="w-full h-full object-cover" />
         </div>
 
         <h1 className="text-3xl font-bold text-foreground mb-2 animate-slide-up">
-          HealthMate AI
+          EnrFit AI
         </h1>
         <p className="text-muted-foreground text-lg mb-8 animate-slide-up">
           Your Personal Health Assistant

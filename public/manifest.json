@@ -1,6 +1,6 @@
 {
-  "name": "HealthMate AI",
-  "short_name": "HealthMate",
+  "name": "EnrFit AI",
+  "short_name": "EnrFit",
   "description": "AI-powered health and fitness guidance with personalized nutrition plans, workout routines, and wellness recommendations.",
   "start_url": "/",
   "display": "standalone",
