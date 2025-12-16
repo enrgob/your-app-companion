@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +30,7 @@ interface ProfileData {
 
 export default function Profile() {
   const { user, signOut } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -66,13 +68,13 @@ export default function Profile() {
   };
 
   const menuItems = [
-    { icon: User, label: "Personal Information", href: "/profile/edit" },
-    { icon: Target, label: "Goals & Targets", href: "/profile/goals" },
-    { icon: Heart, label: "Health Metrics", href: "/profile/health" },
-    { icon: Bell, label: "Notifications", href: "/settings/notifications" },
-    { icon: Shield, label: "Privacy & Security", href: "/settings/privacy" },
-    { icon: Settings, label: "App Settings", href: "/settings" },
-    { icon: HelpCircle, label: "Help & Support", href: "/help" },
+    { icon: User, label: t("personalInformation"), href: "/profile/edit" },
+    { icon: Target, label: t("goalsAndTargets"), href: "/profile/goals" },
+    { icon: Heart, label: t("healthMetrics"), href: "/profile/health" },
+    { icon: Bell, label: t("notifications"), href: "/settings/notifications" },
+    { icon: Shield, label: t("privacyAndSecurity"), href: "/settings/privacy" },
+    { icon: Settings, label: t("appSettings"), href: "/settings" },
+    { icon: HelpCircle, label: t("helpAndSupport"), href: "/help" },
   ];
 
   const initials = profile?.full_name
@@ -84,7 +86,7 @@ export default function Profile() {
     : user?.email?.[0]?.toUpperCase() || "U";
 
   return (
-    <PageLayout title="Profile">
+    <PageLayout title={t("profile")}>
       <div className="space-y-4">
         {/* Profile Header */}
         <Card className="border-border/50">
@@ -101,7 +103,7 @@ export default function Profile() {
               </button>
             </div>
             <h2 className="font-semibold text-lg text-foreground mt-4">
-              {profile?.full_name || "Set up your profile"}
+              {profile?.full_name || t("setupProfile")}
             </h2>
             <p className="text-sm text-muted-foreground">{user?.email}</p>
 
@@ -111,19 +113,19 @@ export default function Profile() {
                 <p className="text-lg font-bold text-foreground">
                   {profile?.current_weight_kg || "--"}
                 </p>
-                <p className="text-xs text-muted-foreground">Current kg</p>
+                <p className="text-xs text-muted-foreground">{t("currentKg")}</p>
               </div>
               <div className="text-center">
                 <p className="text-lg font-bold text-primary">
                   {profile?.target_weight_kg || "--"}
                 </p>
-                <p className="text-xs text-muted-foreground">Target kg</p>
+                <p className="text-xs text-muted-foreground">{t("targetKg")}</p>
               </div>
               <div className="text-center">
                 <p className="text-lg font-bold text-foreground">
                   {profile?.height_cm || "--"}
                 </p>
-                <p className="text-xs text-muted-foreground">Height cm</p>
+                <p className="text-xs text-muted-foreground">{t("heightCm")}</p>
               </div>
             </div>
           </CardContent>
@@ -155,12 +157,12 @@ export default function Profile() {
           onClick={handleSignOut}
         >
           <LogOut className="h-4 w-4 mr-2" />
-          Sign Out
+          {t("signOut")}
         </Button>
 
         {/* App Version */}
         <p className="text-center text-xs text-muted-foreground">
-          HealthMate AI v1.0.0
+          {t("appVersion")}
         </p>
       </div>
     </PageLayout>

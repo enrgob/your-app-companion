@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PageLayout } from "@/components/layout";
 import { StatCard } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { getProfile, getDailyNutritionStats, getWeeklyProgress, getWorkoutLogs }
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const today = new Date().toISOString().split('T')[0];
 
@@ -67,46 +69,46 @@ export default function Dashboard() {
     : null;
 
   return (
-    <PageLayout title="Dashboard">
+    <PageLayout title={t("home")}>
       <div className="space-y-6">
         {/* Welcome Section */}
         <div className="card-elevated">
           <h2 className="text-lg font-semibold text-foreground mb-1">
-            Welcome back, {firstName}! 👋
+            {t("welcomeBack")}, {firstName}! 👋
           </h2>
           <p className="text-sm text-muted-foreground">
-            Here's your health overview for today
+            {t("healthOverview")}
           </p>
         </div>
 
         {/* Quick Stats */}
         <div className="grid grid-cols-2 gap-3">
           <StatCard
-            label="Current Weight"
+            label={t("currentWeight")}
             value={profile?.current_weight_kg?.toString() || "--"}
             unit="kg"
             icon={<Scale className="h-5 w-5" />}
           />
           <StatCard
-            label="Target Weight"
+            label={t("targetWeight")}
             value={profile?.target_weight_kg?.toString() || "--"}
             unit="kg"
             icon={<Target className="h-5 w-5" />}
             trend={weightDiff ? "neutral" : undefined}
-            trendValue={weightDiff ? `${weightDiff}kg to go` : undefined}
+            trendValue={weightDiff ? `${weightDiff}kg ${t("toGo")}` : undefined}
           />
           <StatCard
-            label="Today's Calories"
+            label={t("todaysCalories")}
             value={todayCalories.toString()}
-            unit="cal"
+            unit={t("cal")}
             icon={<Flame className="h-5 w-5" />}
             trend={todayMeals > 0 ? "up" : undefined}
-            trendValue={todayMeals > 0 ? `${todayMeals} meals logged` : undefined}
+            trendValue={todayMeals > 0 ? `${todayMeals} ${t("mealsLogged")}` : undefined}
           />
           <StatCard
-            label="Weekly Workouts"
+            label={t("workoutsThisWeek")}
             value={weekWorkouts.toString()}
-            unit="sessions"
+            unit={t("sessions")}
             icon={<Dumbbell className="h-5 w-5" />}
           />
         </div>
@@ -116,19 +118,19 @@ export default function Dashboard() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-3">
               <Brain className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold">AI Recommendations</h3>
+              <h3 className="font-semibold">{t("aiRecommendations")}</h3>
             </div>
             {profile?.target_weight_kg && profile?.current_weight_kg ? (
               <p className="text-sm text-muted-foreground">
                 {profile.current_weight_kg > profile.target_weight_kg
-                  ? `Focus on a calorie deficit with high protein meals. You're ${weightDiff}kg away from your goal!`
+                  ? `${t("focusCalorieDeficit")} ${weightDiff}kg ${t("awayFromGoal")}`
                   : profile.current_weight_kg < profile.target_weight_kg
-                  ? `Focus on muscle-building nutrition with strength training. You're ${weightDiff}kg away from your goal!`
-                  : "Great job maintaining your target weight! Keep up with balanced nutrition and regular exercise."}
+                  ? `${t("focusMuscleBuilding")} ${weightDiff}kg ${t("awayFromGoal")}`
+                  : t("maintainWeight")}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Complete your profile to get personalized AI recommendations based on your goals.
+                {t("completeProfile")}
               </p>
             )}
           </CardContent>
@@ -142,7 +144,7 @@ export default function Dashboard() {
             onClick={() => navigate("/food-scanner")}
           >
             <Camera className="h-6 w-6 text-primary" />
-            <span>Scan Food</span>
+            <span>{t("scanFood")}</span>
           </Button>
           <Button 
             variant="outline" 
@@ -150,7 +152,7 @@ export default function Dashboard() {
             onClick={() => navigate("/workouts")}
           >
             <Dumbbell className="h-6 w-6 text-accent" />
-            <span>Start Workout</span>
+            <span>{t("startWorkout")}</span>
           </Button>
         </div>
 
@@ -160,20 +162,20 @@ export default function Dashboard() {
             <CardContent className="p-4">
               <div className="flex items-center gap-2 mb-3">
                 <TrendingUp className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold">Today's Progress</h3>
+                <h3 className="font-semibold">{t("todaysProgress")}</h3>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2 bg-primary/5 rounded-lg">
                   <p className="text-lg font-bold text-primary">{todayCalories}</p>
-                  <p className="text-xs text-muted-foreground">Calories</p>
+                  <p className="text-xs text-muted-foreground">{t("calories")}</p>
                 </div>
                 <div className="p-2 bg-muted/50 rounded-lg">
                   <p className="text-lg font-bold text-foreground">{nutritionStats?.total_protein || 0}g</p>
-                  <p className="text-xs text-muted-foreground">Protein</p>
+                  <p className="text-xs text-muted-foreground">{t("protein")}</p>
                 </div>
                 <div className="p-2 bg-muted/50 rounded-lg">
                   <p className="text-lg font-bold text-foreground">{todayMeals}</p>
-                  <p className="text-xs text-muted-foreground">Meals</p>
+                  <p className="text-xs text-muted-foreground">{t("meals")}</p>
                 </div>
               </div>
             </CardContent>
@@ -182,18 +184,18 @@ export default function Dashboard() {
 
         {/* Today's Plan Preview */}
         <div className="space-y-3">
-          <h3 className="font-semibold text-foreground">Today's Plan</h3>
+          <h3 className="font-semibold text-foreground">{t("todaysPlan")}</h3>
           
           <div className="card-elevated flex items-center gap-4">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
               <Utensils className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Meal Plan</p>
-              <p className="text-xs text-muted-foreground">View your AI-powered meals</p>
+              <p className="font-medium text-sm">{t("mealPlan")}</p>
+              <p className="text-xs text-muted-foreground">{t("viewAiMeals")}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate("/meal-planning")}>
-              View
+              {t("view")}
             </Button>
           </div>
 
@@ -202,11 +204,11 @@ export default function Dashboard() {
               <Dumbbell className="h-5 w-5 text-accent" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Workout</p>
-              <p className="text-xs text-muted-foreground">AI-generated exercise routine</p>
+              <p className="font-medium text-sm">{t("workout")}</p>
+              <p className="text-xs text-muted-foreground">{t("aiExerciseRoutine")}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate("/workouts")}>
-              View
+              {t("view")}
             </Button>
           </div>
 
@@ -215,8 +217,8 @@ export default function Dashboard() {
               <Moon className="h-5 w-5 text-foreground" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Sleep Goal</p>
-              <p className="text-xs text-muted-foreground">Recommended: 7-8 hours</p>
+              <p className="font-medium text-sm">{t("sleepGoal")}</p>
+              <p className="text-xs text-muted-foreground">{t("recommendedSleep")}</p>
             </div>
           </div>
 
@@ -225,8 +227,8 @@ export default function Dashboard() {
               <Calendar className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-sm">Days Active</p>
-              <p className="text-xs text-muted-foreground">{daysActive} day{daysActive !== 1 ? 's' : ''} on HealthMate</p>
+              <p className="font-medium text-sm">{t("daysActive")}</p>
+              <p className="text-xs text-muted-foreground">{daysActive} {t("daysOnHealthmate")}</p>
             </div>
           </div>
         </div>
