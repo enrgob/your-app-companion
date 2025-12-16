@@ -65,7 +65,16 @@ export function useMealPlanStorage() {
     customMeal?: MealCompletion["customMeal"]
   ) => {
     setStoredData(prev => {
-      if (!prev) return prev;
+      // If no stored data, create a minimal entry to track completion
+      if (!prev) {
+        const newData: StoredMealPlan = {
+          date: today,
+          plan: { meals: {} as MealPlan["meals"], dailyTotals: { calories: 0, protein: 0, carbs: 0, fat: 0 }, tips: [] },
+          completions: [{ mealType, mealIndex, completed: true, customMeal }],
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(newData));
+        return newData;
+      }
       
       const existingIndex = prev.completions.findIndex(
         c => c.mealType === mealType && c.mealIndex === mealIndex
@@ -97,7 +106,7 @@ export function useMealPlanStorage() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newData));
       return newData;
     });
-  }, []);
+  }, [today]);
 
   // Check if a meal is completed
   const isMealCompleted = useCallback((mealType: string, mealIndex: number): boolean => {
