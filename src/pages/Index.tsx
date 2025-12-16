@@ -1,6 +1,8 @@
 import { useNavigate, Link } from "react-router-dom";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Activity, Utensils, TrendingUp, Brain } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.png";
 
 const features = [
@@ -28,6 +30,19 @@ const features = [
 
 export default function Index() {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
+
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, loading, navigate]);
+
+  // Show nothing while checking auth status to prevent flash
+  if (loading) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
