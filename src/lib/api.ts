@@ -1,33 +1,43 @@
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
+
+// ============ Input Validation Schemas ============
+
+const mealLogSchema = z.object({
+  food_name: z.string().trim().min(1, "Food name is required").max(200, "Food name too long"),
+  calories: z.number().min(0, "Calories must be positive").max(10000, "Calories seems too high"),
+  protein_g: z.number().min(0).max(500).optional(),
+  carbs_g: z.number().min(0).max(1000).optional(),
+  fat_g: z.number().min(0).max(500).optional(),
+  serving_size: z.string().max(100).optional(),
+  meal_type: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
+  logged_at: z.string().datetime().optional(),
+});
+
+const workoutLogSchema = z.object({
+  workout_name: z.string().trim().min(1, "Workout name is required").max(200, "Workout name too long"),
+  workout_type: z.string().max(50).optional(),
+  duration_minutes: z.number().min(1).max(600).optional(),
+  calories_burned: z.number().min(0).max(5000).optional(),
+  exercises_completed: z.number().min(0).max(100).optional(),
+});
+
+const weightLogSchema = z.object({
+  weight_kg: z.number().min(20, "Weight seems too low").max(500, "Weight seems too high"),
+  logged_at: z.string().datetime().optional(),
+});
 
 // Types for API responses
-export interface MealLogInput {
-  food_name: string;
-  calories: number;
-  protein_g?: number;
-  carbs_g?: number;
-  fat_g?: number;
-  serving_size?: string;
-  meal_type?: "breakfast" | "lunch" | "dinner" | "snack";
-  logged_at?: string;
-}
-
-export interface WorkoutLogInput {
-  workout_name: string;
-  workout_type?: string;
-  duration_minutes?: number;
-  calories_burned?: number;
-  exercises_completed?: number;
-}
-
-export interface WeightLogInput {
-  weight_kg: number;
-  logged_at?: string;
-}
+export type MealLogInput = z.infer<typeof mealLogSchema>;
+export type WorkoutLogInput = z.infer<typeof workoutLogSchema>;
+export type WeightLogInput = z.infer<typeof weightLogSchema>;
 
 // ============ Meal Logs API ============
 
 export async function logMeal(meal: MealLogInput) {
+  // Validate input
+  const validated = mealLogSchema.parse(meal);
+  
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
@@ -35,14 +45,14 @@ export async function logMeal(meal: MealLogInput) {
     .from("meal_logs")
     .insert({
       user_id: user.id,
-      food_name: meal.food_name,
-      calories: meal.calories,
-      protein_g: meal.protein_g || 0,
-      carbs_g: meal.carbs_g || 0,
-      fat_g: meal.fat_g || 0,
-      serving_size: meal.serving_size,
-      meal_type: meal.meal_type,
-      logged_at: meal.logged_at || new Date().toISOString(),
+      food_name: validated.food_name,
+      calories: validated.calories,
+      protein_g: validated.protein_g || 0,
+      carbs_g: validated.carbs_g || 0,
+      fat_g: validated.fat_g || 0,
+      serving_size: validated.serving_size,
+      meal_type: validated.meal_type,
+      logged_at: validated.logged_at || new Date().toISOString(),
     })
     .select()
     .single();
@@ -89,6 +99,9 @@ export async function deleteMealLog(id: string) {
 // ============ Workout Logs API ============
 
 export async function logWorkout(workout: WorkoutLogInput) {
+  // Validate input
+  const validated = workoutLogSchema.parse(workout);
+  
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
@@ -96,11 +109,11 @@ export async function logWorkout(workout: WorkoutLogInput) {
     .from("workout_logs")
     .insert({
       user_id: user.id,
-      workout_name: workout.workout_name,
-      workout_type: workout.workout_type,
-      duration_minutes: workout.duration_minutes,
-      calories_burned: workout.calories_burned,
-      exercises_completed: workout.exercises_completed,
+      workout_name: validated.workout_name,
+      workout_type: validated.workout_type,
+      duration_minutes: validated.duration_minutes,
+      calories_burned: validated.calories_burned,
+      exercises_completed: validated.exercises_completed,
     })
     .select()
     .single();
@@ -127,6 +140,9 @@ export async function getWorkoutLogs(limit = 10) {
 // ============ Weight Logs API ============
 
 export async function logWeight(weight: WeightLogInput) {
+  // Validate input
+  const validated = weightLogSchema.parse(weight);
+  
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
@@ -134,8 +150,8 @@ export async function logWeight(weight: WeightLogInput) {
     .from("weight_logs")
     .insert({
       user_id: user.id,
-      weight_kg: weight.weight_kg,
-      logged_at: weight.logged_at || new Date().toISOString(),
+      weight_kg: validated.weight_kg,
+      logged_at: validated.logged_at || new Date().toISOString(),
     })
     .select()
     .single();
@@ -145,7 +161,7 @@ export async function logWeight(weight: WeightLogInput) {
   // Also update profile's current weight
   await supabase
     .from("profiles")
-    .update({ current_weight_kg: weight.weight_kg })
+    .update({ current_weight_kg: validated.weight_kg })
     .eq("user_id", user.id);
 
   return data;
