@@ -263,3 +263,147 @@ export async function getWeeklyProgress() {
   if (error) throw error;
   return data || [];
 }
+
+// ============ AI Services ============
+
+export interface FoodAnalysisResult {
+  name: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number;
+  sugar?: number;
+  servingSize: string;
+  healthScore?: number;
+  benefits?: string[];
+  warnings?: string[];
+}
+
+export interface MealPlan {
+  meals: {
+    breakfast: MealItem;
+    lunch: MealItem;
+    dinner: MealItem;
+    snacks: MealItem[];
+  };
+  dailyTotals: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
+  tips: string[];
+}
+
+export interface MealItem {
+  name: string;
+  description: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  prepTime?: string;
+  ingredients?: string[];
+  instructions?: string[];
+}
+
+export interface WorkoutPlan {
+  workoutName: string;
+  type: string;
+  duration: number;
+  difficulty: string;
+  estimatedCalories: number;
+  warmup: {
+    duration: number;
+    exercises: WorkoutExercise[];
+  };
+  mainWorkout: {
+    rounds?: number;
+    exercises: WorkoutExercise[];
+  };
+  cooldown: {
+    duration: number;
+    exercises: WorkoutExercise[];
+  };
+  tips: string[];
+}
+
+export interface WorkoutExercise {
+  name: string;
+  sets?: number;
+  reps?: string;
+  duration?: string;
+  rest?: string;
+  instructions: string;
+  muscleGroups?: string[];
+  alternatives?: string[];
+}
+
+export async function analyzeFood(foodName?: string, imageBase64?: string): Promise<FoodAnalysisResult> {
+  const { data, error } = await supabase.functions.invoke("analyze-food", {
+    body: { foodName, imageBase64 },
+  });
+
+  if (error) throw error;
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+export async function generateMealPlan(mealType?: string, date?: string): Promise<MealPlan> {
+  const profile = await getProfile();
+  
+  const { data, error } = await supabase.functions.invoke("generate-meal-plan", {
+    body: {
+      profile: {
+        currentWeight: profile?.current_weight_kg,
+        targetWeight: profile?.target_weight_kg,
+        activityLevel: profile?.activity_level,
+        dietPreferences: profile?.diet_preferences,
+        budget: profile?.monthly_food_budget,
+        currency: profile?.currency,
+      },
+      mealType: mealType || 'all',
+      date,
+    },
+  });
+
+  if (error) throw error;
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+export async function generateWorkout(
+  workoutType?: string,
+  duration?: number,
+  equipment?: string[]
+): Promise<WorkoutPlan> {
+  const profile = await getProfile();
+  
+  // Calculate age from date_of_birth
+  let age: number | undefined;
+  if (profile?.date_of_birth) {
+    const birthDate = new Date(profile.date_of_birth);
+    const today = new Date();
+    age = today.getFullYear() - birthDate.getFullYear();
+  }
+
+  const { data, error } = await supabase.functions.invoke("generate-workout", {
+    body: {
+      profile: {
+        currentWeight: profile?.current_weight_kg,
+        targetWeight: profile?.target_weight_kg,
+        activityLevel: profile?.activity_level,
+        age,
+        gender: profile?.gender,
+      },
+      workoutType: workoutType || 'full-body',
+      duration: duration || 30,
+      equipment,
+    },
+  });
+
+  if (error) throw error;
+  if (data.error) throw new Error(data.error);
+  return data;
+}
