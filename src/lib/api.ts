@@ -318,8 +318,10 @@ export async function getDailyNutritionStats(date: string) {
     throw new Error("Invalid date format");
   }
 
+  // RPC now uses auth.uid() internally, no user_id parameter needed
+  // Type casting needed because types.ts is auto-generated and may be outdated
   const { data, error } = await supabase
-    .rpc("get_daily_nutrition_stats", { p_date: date });
+    .rpc("get_daily_nutrition_stats" as any, { p_date: date });
 
   if (error) throw error;
   return data?.[0] || { total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, meal_count: 0 };
@@ -331,8 +333,9 @@ export async function getWeeklyProgress() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("User not authenticated");
 
+  // RPC now uses auth.uid() internally, no parameters needed
   const { data, error } = await supabase
-    .rpc("get_weekly_progress", {});
+    .rpc("get_weekly_progress" as any);
 
   if (error) throw error;
   return data || [];
